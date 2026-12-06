@@ -43,6 +43,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.dayflow.app.update.DayflowUpdateManager
+import com.dayflow.app.update.DayflowUpdateState
 import com.dayflow.app.core.*
 import com.dayflow.app.data.*
 import com.dayflow.app.ui.*
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dao = DayflowDatabase.get(applicationContext).dayflowDao()
+        lifecycleScope.launch { DayflowUpdateManager.checkAndAutoDownload(applicationContext) }
         setContent { DayflowLaunch(dao) }
     }
 }
@@ -442,9 +446,72 @@ private fun IntelligenceScreen(
 private fun clock(minute:Int) = "%02d:%02d".format((minute/60)%24,minute%60)
 
 @Composable
+
+@Composable
+private fun DayflowUpdateCard() {
+    val context = LocalContext.current
+    val state by DayflowUpdateManager.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    Panel {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                Text("DAYFLOW UPDATES",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+                Text("Stay up to date",color=Ink,fontSize=18.sp,fontWeight=FontWeight.Bold)
+            }
+            Icon(Icons.Rounded.SystemUpdateAlt,null,tint=Accent)
+        }
+        when(val current=state) {
+            DayflowUpdateState.Idle, DayflowUpdateState.Checking -> {
+                Text("Checking GitHub for the latest stable release…",color=Muted,fontSize=12.sp)
+                if(current is DayflowUpdateState.Idle) TextButton(onClick={scope.launch{DayflowUpdateManager.checkAndAutoDownload(context)}}) { Text("Check for updates") }
+                else LinearProgressIndicator(modifier=Modifier.fillMaxWidth(),color=Accent)
+            }
+            DayflowUpdateState.UpToDate -> {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CheckCircle,null,tint=Accent)
+                    Text("You're using the latest stable version.",color=Ink,fontSize=13.sp,modifier=Modifier.padding(start=8.dp))
+                }
+                TextButton(onClick={scope.launch{DayflowUpdateManager.checkAndAutoDownload(context)}}) { Text("Check again") }
+            }
+            is DayflowUpdateState.Available -> {
+                Text("Version ${current.release.versionName} is available.",color=Ink,fontWeight=FontWeight.SemiBold)
+                Text(current.release.notes, color=Muted,fontSize=12.sp,maxLines=5)
+                Text(if(current.waitingForWifi) "Waiting for unmetered Wi-Fi. DAYFLOW downloads updates automatically on Wi-Fi." else "Preparing your update…",color=Muted,fontSize=11.sp)
+                TextButton(onClick={scope.launch{DayflowUpdateManager.checkAndAutoDownload(context)}}) { Text("Check Wi-Fi and download") }
+            }
+            is DayflowUpdateState.Downloading -> {
+                Text("Downloading version ${current.release.versionName}",color=Ink,fontWeight=FontWeight.SemiBold)
+                LinearProgressIndicator(progress={current.percent/100f},modifier=Modifier.fillMaxWidth(),color=Accent)
+                Text("${current.percent}% downloaded · Wi-Fi only",color=Muted,fontSize=12.sp)
+            }
+            is DayflowUpdateState.Ready -> {
+                Text("Version ${current.release.versionName} is downloaded and verified.",color=Ink,fontWeight=FontWeight.SemiBold)
+                Text(current.release.notes,color=Muted,fontSize=12.sp,maxLines=5)
+                Text("Android will ask you to confirm installation. If prompted, allow DAYFLOW to install unknown apps, return here, then tap Install.",color=Muted,fontSize=11.sp)
+                Button(onClick={DayflowUpdateManager.install(context,current.apk)},modifier=Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.SystemUpdateAlt,null)
+                    Text("Install DAYFLOW update")
+                }
+            }
+            is DayflowUpdateState.Incompatible -> {
+                Text("This update isn't compatible with this installation.",color=Ink,fontWeight=FontWeight.SemiBold)
+                Text(current.message,color=Muted,fontSize=12.sp)
+                TextButton(onClick={scope.launch{DayflowUpdateManager.checkAndAutoDownload(context)}}) { Text("Check again") }
+            }
+            is DayflowUpdateState.Failed -> {
+                Text("Update check couldn't finish.",color=Ink,fontWeight=FontWeight.SemiBold)
+                Text(current.message,color=Muted,fontSize=12.sp)
+                TextButton(onClick={scope.launch{DayflowUpdateManager.checkAndAutoDownload(context)}}) { Text("Try again") }
+            }
+        }
+        Text("Automatic downloads use unmetered Wi-Fi only. APKs are SHA-256 checked; Android's package installer always asks before installing.",color=Muted,fontSize=10.sp)
+    }
+}
+
 private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         item { Header("Make it feel like yours","Appearance","Choose a calm workspace that suits you.") }
+        item { DayflowUpdateCard() }
         item { Panel {
             Text("DYNAMIC PREMIUM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
             ThemeOption("Dynamic · Light",DayflowThemeMode.DYNAMIC_LIGHT,theme,onSelect)
