@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dayflow.app.ui.LocalDayflowPalette
+import com.dayflow.app.ui.LocalDayflowPalette\nimport com.dayflow.app.ui.dayflowPressScale
 
 private const val BLOCK_PREFS = "dayflow_blocking"
 private const val KEY_SELECTED = "blocked_packages"
@@ -125,7 +125,7 @@ fun AppBlockerPanel() {
         Text("Choose distracting apps. DAYFLOW only blocks them during a session you start.", color = palette.muted, fontSize = 12.sp)
         if (!accessibilityEnabled) {
             Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
-                modifier = Modifier.fillMaxWidth()) { Text("Enable DAYFLOW blocking") }
+                modifier = Modifier.dayflowPressScale().fillMaxWidth()) { Text("Enable DAYFLOW blocking") }
             Text("Android requires you to enable the DAYFLOW accessibility service manually. It detects selected app launches; it does not read screen content.", color = palette.muted, fontSize = 11.sp)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
