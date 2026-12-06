@@ -8,12 +8,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,12 +34,12 @@ object DayflowMotion {
 }
 
 @Composable
-fun MotionVisibility(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun MotionVisibility(visible: Boolean, modifier: Modifier = Modifier, delayMillis: Int = 0, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible, modifier = modifier,
-        enter = fadeIn(animationSpec = spring(stiffness = 420f)) +
+        enter = fadeIn(animationSpec = tween(durationMillis = DayflowMotion.COMPONENT_MS, delayMillis = delayMillis)) +
             scaleIn(initialScale = 0.96f, animationSpec = spring(dampingRatio = 0.82f)),
-        exit = fadeOut() + scaleOut(targetScale = 0.98f)
+        exit = fadeOut(animationSpec = tween(DayflowMotion.MICRO_MS)) + scaleOut(targetScale = 0.98f, animationSpec = tween(DayflowMotion.MICRO_MS))
     ) { content() }
 }
 
@@ -73,4 +78,17 @@ fun DayflowProgressRing(
         }
         content()
     }
+}
+
+/** Subtle tactile response for interactive surfaces and controls. */
+@Composable
+fun Modifier.dayflowPressScale(): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        label = "dayflow-press-scale"
+    )
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }
 }
