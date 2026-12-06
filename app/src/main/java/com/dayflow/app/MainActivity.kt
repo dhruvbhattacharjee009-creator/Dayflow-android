@@ -212,7 +212,7 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
         Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { listOf(15,25,45).forEach { m ->
             FilterChip(selected=duration==m,onClick={if(!running){duration=m;left=m*60}},label={Text("$m min")})
         } }
-        Button(onClick={if(running)running=false else {if(left==0)left=duration*60;running=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)) {
+        Button(onClick={if(running)running=false else {if(left==0)left=duration*60;running=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)) {
             Text(if(running)"Pause session" else "Start focus")
         }
         OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
