@@ -57,7 +57,7 @@ fun DayflowAppearance(mode: DayflowThemeMode, content: @Composable () -> Unit) {
         primary = palette.accent, onPrimary = Color.White, background = palette.background,
         surface = palette.surface, onSurface = palette.ink, secondary = palette.muted
     )
-    CompositionLocalProvider(LocalDayflowPalette provides palette) {
+    CompositionLocalProvider(\n        LocalDayflowPalette provides palette,\n        LocalThemeMotionProfile provides motionProfileFor(mode)\n    ) {
         MaterialTheme(colorScheme = scheme) {
             Box(Modifier.fillMaxSize().background(palette.background)) {
                 content()
