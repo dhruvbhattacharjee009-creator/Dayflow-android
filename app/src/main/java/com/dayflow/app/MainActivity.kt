@@ -67,7 +67,7 @@ private fun decodePlan(s: String): PlanItem? = runCatching {
 private fun DayflowApp(dao: DayflowDao) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dayflow_preferences", 0) }
-    var tab by remember { mutableStateOf(NavNavTab.TODAY) }
+    var tab by remember { mutableStateOf(NavTab.TODAY) }
     var theme by remember {
         mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","PASTEL_LIGHT")!!) }
             .getOrDefault(DayflowThemeMode.PASTEL_LIGHT))
@@ -105,7 +105,7 @@ private fun DayflowApp(dao: DayflowDao) {
                 NavigationBar(containerColor = SurfaceTone) {
                     NavTab.entries.forEach { item ->
                         val icon = when(item) {
-                            Tab.TODAY -> Icons.Rounded.Home
+                            NavTab.TODAY -> Icons.Rounded.Home
                             NavTab.HABITS -> Icons.Rounded.SelfImprovement
                             NavTab.FOCUS -> Icons.Rounded.Timer
                             NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
@@ -119,15 +119,15 @@ private fun DayflowApp(dao: DayflowDao) {
             }
         ) { padding ->
             when(tab) {
-                Tab.TODAY -> TodayScreen(tasks,{scope.launch{dao.addTask(TaskEntity(title=it))}},
+                NavTab.TODAY -> TodayScreen(tasks,{scope.launch{dao.addTask(TaskEntity(title=it))}},
                     {scope.launch{dao.setTaskDone(it.id,!it.isDone)}},{scope.launch{dao.deleteTask(it.id)}},Modifier.padding(padding))
-                Tab.HABITS -> HabitsScreen(habits,{scope.launch{dao.addHabit(HabitEntity(title=it))}},
+                NavTab.HABITS -> HabitsScreen(habits,{scope.launch{dao.addHabit(HabitEntity(title=it))}},
                     {scope.launch{dao.setHabitDone(it.id,!it.completedToday)}},{scope.launch{dao.deleteHabit(it.id)}},Modifier.padding(padding))
-                Tab.FOCUS -> FocusScreen(Modifier.padding(padding))
-                Tab.INTELLIGENCE -> IntelligenceScreen(
+                NavTab.FOCUS -> FocusScreen(Modifier.padding(padding))
+                NavTab.INTELLIGENCE -> IntelligenceScreen(
                     plans,::savePlans,goals,::saveGoals,times,::saveTimes,estimates,::saveEstimates,
                     reflection,{ reflection=it; prefs.edit().putString("reflection",it).apply() },Modifier.padding(padding))
-                Tab.SETTINGS -> SettingsScreen(theme) { theme=it; prefs.edit().putString("theme_mode",it.name).apply() }
+                NavTab.SETTINGS -> SettingsScreen(theme) { theme=it; prefs.edit().putString("theme_mode",it.name).apply() }
             }
         }
     }
