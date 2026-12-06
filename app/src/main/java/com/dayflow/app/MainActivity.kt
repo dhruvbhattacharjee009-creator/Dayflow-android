@@ -446,8 +446,6 @@ private fun IntelligenceScreen(
 private fun clock(minute:Int) = "%02d:%02d".format((minute/60)%24,minute%60)
 
 @Composable
-
-@Composable
 private fun DayflowUpdateCard() {
     val context = LocalContext.current
     val state by DayflowUpdateManager.state.collectAsStateWithLifecycle()
@@ -508,6 +506,7 @@ private fun DayflowUpdateCard() {
     }
 }
 
+@Composable
 private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         item { Header("Make it feel like yours","Appearance","Choose a calm workspace that suits you.") }
