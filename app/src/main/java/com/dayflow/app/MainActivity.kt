@@ -162,7 +162,9 @@ private fun TodayScreen(tasks:List<TaskEntity>,add:(String)->Unit,toggle:(TaskEn
         item { Panel {
             Text("DAILY MOMENTUM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
             Row(verticalAlignment=Alignment.Bottom) {
-                Text("$done",fontSize=34.sp,fontWeight=FontWeight.Bold,color=Ink)
+                AnimatedContent(targetState=done,label="completed-task-count") { value ->
+                    Text("$value",fontSize=34.sp,fontWeight=FontWeight.Bold,color=Ink)
+                }
                 Text(" / ${tasks.size} tasks completed",color=Muted,modifier=Modifier.padding(bottom=6.dp))
             }
             LinearProgressIndicator(progress={if(tasks.isEmpty())0f else done.toFloat()/tasks.size},modifier=Modifier.fillMaxWidth().height(7.dp),color=Accent,trackColor=OutlineTone)
@@ -173,11 +175,11 @@ private fun TodayScreen(tasks:List<TaskEntity>,add:(String)->Unit,toggle:(TaskEn
         } }
         if(tasks.isEmpty()) item { Panel { Text("Nothing on your list yet",fontWeight=FontWeight.SemiBold,color=Ink); Text("Add one small priority to get started.",color=Muted,fontSize=13.sp) } }
         items(tasks,key={it.id}) { task ->
-            Panel { Row(verticalAlignment=Alignment.CenterVertically) {
+            MotionVisibility(visible=true) { Panel { Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(task.isDone,{toggle(task)},colors=CheckboxDefaults.colors(checkedColor=Accent))
                 Text(task.title,Modifier.weight(1f),color=Ink,textDecoration=if(task.isDone)TextDecoration.LineThrough else TextDecoration.None,fontSize=14.sp)
                 IconButton(onClick={delete(task)}) { Icon(Icons.Rounded.DeleteOutline,null,tint=Muted) }
-            } }
+            } } }
         }
     }
     if(dialog) TextEntryDialog("New task","What do you want to get done?","Add task",{dialog=false},add)
@@ -190,11 +192,11 @@ private fun HabitsScreen(habits:List<HabitEntity>,add:(String)->Unit,toggle:(Hab
         item { Header("Small actions, repeated","Build your rhythm.","Track the habits that support your goals.") }
         item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) { TextButton(onClick={dialog=true}) { Icon(Icons.Rounded.Add,null); Text("Add habit") } } }
         if(habits.isEmpty()) item { Panel { Text("Start with one habit",color=Ink,fontWeight=FontWeight.SemiBold); Text("Choose something small enough to repeat.",color=Muted) } }
-        items(habits,key={it.id}) { h -> Panel { Row(verticalAlignment=Alignment.CenterVertically) {
+        items(habits,key={it.id}) { h -> MotionVisibility(visible=true) { Panel { Row(verticalAlignment=Alignment.CenterVertically) {
             Checkbox(h.completedToday,{toggle(h)},colors=CheckboxDefaults.colors(checkedColor=Accent))
             Text(h.title,Modifier.weight(1f),color=Ink)
             IconButton(onClick={delete(h)}) { Icon(Icons.Rounded.DeleteOutline,null,tint=Muted) }
-        } } }
+        } } } }
     }
     if(dialog) TextEntryDialog("New habit","What habit would you like to build?","Add habit",{dialog=false},add)
 }
