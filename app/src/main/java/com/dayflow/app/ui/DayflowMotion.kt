@@ -55,18 +55,20 @@ fun DayflowProgressRing(
         animationSpec = spring(dampingRatio = 0.86f, stiffness = 240f),
         label = "dayflow-progress"
     )
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val progressColor = MaterialTheme.colorScheme.primary
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
             val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-            drawArc(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), -90f, 360f, false, style = stroke)
-            drawArc(MaterialTheme.colorScheme.primary, -90f, 360f * animated, false, style = stroke)
+            drawArc(trackColor, -90f, 360f, false, style = stroke)
+            drawArc(progressColor, -90f, 360f * animated, false, style = stroke)
             if (animated > 0.005f) {
                 val angle = Math.toRadians(-90.0 + 360.0 * animated)
                 val radius = size.minDimension / 2f
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val point = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius,
                     center.y + kotlin.math.sin(angle).toFloat() * radius)
-                drawCircle(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), strokeWidth * 1.2f, point)
+                drawCircle(progressColor.copy(alpha = 0.16f), strokeWidth * 1.2f, point)
             }
         }
         content()
