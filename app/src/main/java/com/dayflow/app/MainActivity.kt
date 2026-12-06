@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dao = DayflowDatabase.get(applicationContext).dayflowDao()
-        setContent { DayflowApp(dao) }
+        setContent { DayflowLaunch(dao) }
     }
 }
 
@@ -83,7 +83,7 @@ private fun decodePlan(s: String): PlanItem? = runCatching {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayflowApp(dao: DayflowDao) {
+fun DayflowApp(dao: DayflowDao) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dayflow_preferences", 0) }
     var tab by remember { mutableStateOf(NavTab.TODAY) }
@@ -306,8 +306,12 @@ private fun IntelligenceScreen(
     var extra by remember { mutableStateOf("") }
     val history=estimates.map { EstimateHistory(it.planned,it.actual) }
     val calibrated=TaskIntelligence.estimateMinutes(history,30)
+    val calibration=RealityTracker.calibration(history)
     val now=Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY)*60+it.get(Calendar.MINUTE) }
-    val slots=AdaptiveDayEngine.reschedule(plans.mapIndexed { i,p -> PlannedAction(i.toString(),p.title,p.minutes,p.priority,p.done) },now,600)
+    // Adapt future estimates using the user's own recorded actual durations.
+    val slots=AdaptiveDayEngine.reschedule(plans.mapIndexed { i,p ->
+        PlannedAction(i.toString(),p.title,(p.minutes*calibration).toInt().coerceIn(5,480),p.priority,p.done)
+    },now,600)
     val total=times.sumOf{it.minutes}
     LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
         item { Header("Your personal operating system","Intelligence","Plan realistically. Learn from your days. Stay balanced.") }
@@ -323,7 +327,7 @@ private fun IntelligenceScreen(
                 item { Panel {
                     Text("ADAPTIVE DAY",color=Accent,fontWeight=FontWeight.Bold,fontSize=10.sp)
                     Text("Your next realistic actions",color=Ink,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                    Text("The plan prioritises important unfinished work and fits it into a 10-hour planning window.",color=Muted,fontSize=12.sp)
+                    Text("Learns from your recorded actual durations and suggests more realistic time blocks. Suggested times never change your tasks automatically. Current adjustment: ${"%.2f".format(calibration)}×.",color=Muted,fontSize=12.sp)
                     Button(onClick={dialog="plan"},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Add,null); Text("Add planned action") }
                 } }
                 if(slots.isEmpty()) item { Panel { Text("Your plan is clear",color=Ink,fontWeight=FontWeight.SemiBold); Text("Add a few actions to see a suggested schedule.",color=Muted) } }
