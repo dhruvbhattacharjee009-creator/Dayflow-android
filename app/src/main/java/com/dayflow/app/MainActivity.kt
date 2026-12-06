@@ -122,7 +122,14 @@ private fun DayflowApp(dao: DayflowDao) {
                 }
             }
         ) { padding ->
-            AnimatedContent(targetState = tab, label = "dayflow-navigation",\n                transitionSpec = { (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 16 }) togetherWith\n                    (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 28 }) }) { destination ->
+            AnimatedContent(
+                targetState = tab,
+                label = "dayflow-navigation",
+                transitionSpec = {
+                    (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 16 }) togetherWith
+                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 28 })
+                }
+            ) { destination ->
             when(destination) {
                 NavTab.TODAY -> TodayScreen(tasks,{scope.launch{dao.addTask(TaskEntity(title=it))}},
                     {scope.launch{dao.setTaskDone(it.id,!it.isDone)}},{scope.launch{dao.deleteTask(it.id)}},Modifier.padding(padding))
@@ -395,6 +402,14 @@ private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->U
         } }
         item { Panel { ThemeOption("Follow device setting",DayflowThemeMode.SYSTEM,theme,onSelect) } }
         item { Text("Your appearance preference is saved on this device.",color=Muted,fontSize=12.sp) }
+        item { Panel {
+            Text("A NOTE FROM THE DEVELOPER",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+            Text("Thank you for giving DAYFLOW a place in your day.",color=Ink,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Text("I built DAYFLOW hoping it would help you make steady progress, stay focused, and feel more in control of your time. I truly appreciate you trying it.",color=Muted,fontSize=13.sp)
+            Text("— Dhruv, Developer",color=Ink,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+            Divider(color=OutlineTone.copy(alpha=.5f))
+            Text("If DAYFLOW has been helpful, please consider rating the app and sharing your feedback. It means a lot and helps guide future improvements.",color=Muted,fontSize=12.sp)
+        } }
     }
 }
 @Composable
