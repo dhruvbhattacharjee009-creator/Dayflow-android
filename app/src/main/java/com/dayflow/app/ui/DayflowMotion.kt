@@ -128,7 +128,7 @@ fun MotionVisibility(
                 easing = DayflowMotion.EmphasizedDecel
             )
         ) + slideInVertically(
-            animationSpec = DayflowMotion.SpatialStandard,
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
             initialOffsetY = { (it * 0.10f).toInt() }
         ) + scaleIn(
             initialScale = 0.965f,
@@ -156,7 +156,7 @@ fun AnimatedNumber(value: Int, modifier: Modifier = Modifier, suffix: String = "
                 fadeIn(tween(100)) togetherWith fadeOut(tween(100))
             } else {
                 (fadeIn(tween(220, easing = DayflowMotion.EmphasizedDecel)) +
-                    slideInVertically(DayflowMotion.SpatialStandard) { it / 2 }) togetherWith
+                    slideInVertically(spring(dampingRatio = 0.82f, stiffness = 420f)) { it / 2 }) togetherWith
                     (fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 3 })
             }
         },
