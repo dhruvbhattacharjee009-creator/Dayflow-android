@@ -301,64 +301,358 @@ private fun HabitsScreen(habits:List<HabitEntity>,add:(String)->Unit,toggle:(Hab
 }
 
 @Composable
-private fun FocusScreen(modifier:Modifier=Modifier) {
- val context=LocalContext.current
- val prefs=remember{context.getSharedPreferences("dayflow_floating_timer",0)}
- var duration by remember{mutableIntStateOf(25)}
- var remaining by remember{mutableIntStateOf(prefs.getInt("remaining",1500))}
- var running by remember{mutableStateOf(prefs.getBoolean("running",false))}
- var style by remember{mutableStateOf(prefs.getString("style","BUBBLE")?:"BUBBLE")}
- var mode by remember{mutableStateOf("Focus")}
- var custom by remember{mutableStateOf(false)}
- var customMinutes by remember{mutableStateOf("35")}
- var permissionInfo by remember{mutableStateOf(false)}
- var overlayAllowed by remember{mutableStateOf(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(context))}
- var cycles by remember{mutableIntStateOf(prefs.getInt("cycles",0))}
- LaunchedEffect(Unit){while(true){
-  running=prefs.getBoolean("running",false)
-  remaining=if(running)((prefs.getLong("end_elapsed",0L)-SystemClock.elapsedRealtime()).coerceAtLeast(0L)/1000L).toInt() else prefs.getInt("remaining",duration*60)
-  overlayAllowed=Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(context)
-  if(running&&remaining==0){running=false;cycles++;prefs.edit().putInt("cycles",cycles).apply()}
-  delay(500)
- }}
- fun startTimer(){val i=Intent(context,FloatingTimerService::class.java).apply{action=FloatingTimerService.ACTION_START;putExtra(FloatingTimerService.EXTRA_SECONDS,duration*60);putExtra(FloatingTimerService.EXTRA_STYLE,style)};if(Build.VERSION.SDK_INT>=26)context.startForegroundService(i)else context.startService(i)}
- fun action(a:String){context.startService(Intent(context,FloatingTimerService::class.java).setAction(a))}
- Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)){
-  Header("Your space to do deep work","Make room for focus.","A calmer, more intentional way to make progress.")
-  Surface(color=Soft,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.AutoAwesome,null,tint=Accent);Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("FOCUS RHYTHM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("$cycles sessions completed in this visit",color=Ink,fontSize=13.sp,fontWeight=FontWeight.SemiBold)}}}
-  Panel{
-   Text("SESSION TYPE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("Focus","Short break","Long break").forEach{item->FilterChip(selected=mode==item,onClick={if(!running){mode=item;duration=when(item){"Short break"->5;"Long break"->15;else->25};remaining=duration*60;prefs.edit().putInt("remaining",remaining).apply()}},label={Text(item,fontSize=11.sp)})}}
-  }
-  DayflowProgressRing(progress=if(duration==0)0f else (duration*60-remaining).toFloat()/(duration*60),modifier=Modifier.size(250.dp),strokeWidth=13f){
-   Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-    Text(if(mode=="Focus")"STAY PRESENT" else mode.uppercase(),color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-    AnimatedContent(targetState=remaining,label="timer-value"){v->Text("%02d:%02d".format(v/60,v%60),color=Ink,fontSize=47.sp,fontWeight=FontWeight.Bold)}
-    Text(if(remaining==0)"Session complete" else if(running)"You're in your zone" else "Ready when you are",color=Muted,fontSize=12.sp)
-   }
-  }
-  Panel{
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Choose duration",color=Ink,fontSize=15.sp,fontWeight=FontWeight.Bold);TextButton(onClick={custom=true},enabled=!running){Icon(Icons.Rounded.Tune,null);Text("Custom")}}
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(15,25,45,60,90).forEach{m->FilterChip(selected=duration==m&&mode=="Focus",onClick={if(!running){mode="Focus";duration=m;remaining=m*60;prefs.edit().putInt("remaining",remaining).apply()}},label={Text("$m",fontSize=11.sp)})}}
-   Text("Minutes · choose a length that suits the task",color=Muted,fontSize=11.sp)
-  }
-  Button(onClick={if(running)action(FloatingTimerService.ACTION_PAUSE)else if(prefs.getBoolean("paused",false))action(FloatingTimerService.ACTION_RESUME)else startTimer()},modifier=Modifier.fillMaxWidth().height(54.dp),shape=RoundedCornerShape(18.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent)){
-   Icon(if(running)Icons.Rounded.Pause else Icons.Rounded.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(if(running)"Pause session" else if(prefs.getBoolean("paused",false))"Resume session" else "Start focus",fontWeight=FontWeight.Bold)
-  }
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-   OutlinedButton(onClick={action(FloatingTimerService.ACTION_STOP);remaining=duration*60},modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Refresh,null);Text("Reset")}
-   OutlinedButton(onClick={permissionInfo=true},modifier=Modifier.weight(1f)){Icon(Icons.Rounded.PictureInPictureAlt,null);Text(if(overlayAllowed)"Floating timer" else "Enable floating")}
-  }
-  Panel{
-   Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.PictureInPictureAlt,null,tint=Accent);Spacer(Modifier.width(8.dp));Column{Text("Floating timer",color=Ink,fontSize=16.sp,fontWeight=FontWeight.Bold);Text("Keep your countdown visible over other apps.",color=Muted,fontSize=12.sp)}}
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("BUBBLE" to "Bubble","PILL" to "Pill").forEach{(v,label)->FilterChip(selected=style==v,onClick={style=v;prefs.edit().putString("style",v).apply()},modifier=Modifier.weight(1f),label={Text(label)})}}
-   Text(if(overlayAllowed)"Overlay permission is enabled. Start a session to show the floating control." else "Overlay access is optional. The timer still works with its ongoing notification if you decline.",color=Muted,fontSize=11.sp)
-  }
-  Panel{FocusGuardPanel()}
-  Panel{StudyIntelligencePanel()}
- }
- if(custom)AlertDialog(onDismissRequest={custom=false},title={Text("Custom focus duration")},text={OutlinedTextField(customMinutes,{customMinutes=it.filter(Char::isDigit).take(3)},singleLine=true,label={Text("Minutes")})},confirmButton={TextButton(onClick={val m=customMinutes.toIntOrNull()?.coerceIn(1,180);if(m!=null){duration=m;mode="Focus";remaining=m*60;prefs.edit().putInt("remaining",remaining).apply()};custom=false}){Text("Apply")}},dismissButton={TextButton(onClick={custom=false}){Text("Cancel")}})
- if(permissionInfo)AlertDialog(onDismissRequest={permissionInfo=false},title={Text("Floating timer permission")},text={Text("Android asks you to approve 'Display over other apps'. DAYFLOW uses this only for your visible timer bubble or pill. You can decline and keep using the in-app timer and notification.")},confirmButton={TextButton(onClick={permissionInfo=false;if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(context))context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+context.packageName)))}){Text("Open settings")}},dismissButton={TextButton(onClick={permissionInfo=false}){Text("Not now")}})
+private fun FocusScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("dayflow_floating_timer", 0) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+    var duration by remember { mutableIntStateOf(prefs.getInt("duration", 25 * 60) / 60) }
+    var remaining by remember { mutableIntStateOf(prefs.getInt("remaining", 25 * 60)) }
+    var running by remember { mutableStateOf(prefs.getBoolean("running", false)) }
+    var paused by remember { mutableStateOf(prefs.getBoolean("paused", false)) }
+    var style by remember { mutableStateOf(prefs.getString("style", "BUBBLE") ?: "BUBBLE") }
+    var mode by remember { mutableStateOf("Focus") }
+    var customDialog by remember { mutableStateOf(false) }
+    var customMinutes by remember { mutableStateOf("35") }
+    var permissionInfo by remember { mutableStateOf(false) }
+    var overlayAllowed by remember { mutableStateOf(Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)) }
+    var cycles by remember { mutableIntStateOf(prefs.getInt("cycles", 0)) }
+    var showGiveUpDialog by remember { mutableStateOf(false) }
+    var showCompletedBanner by remember { mutableStateOf(false) }
+    var lastObservedRunning by remember { mutableStateOf(running) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val wasRunning = running
+            running = prefs.getBoolean("running", false)
+            paused = prefs.getBoolean("paused", false)
+            remaining = if (running) {
+                ((prefs.getLong("end_elapsed", 0L) - SystemClock.elapsedRealtime()).coerceAtLeast(0L) / 1000L).toInt()
+            } else {
+                prefs.getInt("remaining", duration * 60)
+            }
+            overlayAllowed = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)
+            if (wasRunning && !running && remaining == 0) {
+                cycles = prefs.getInt("cycles", 0) + 1
+                prefs.edit().putInt("cycles", cycles).apply()
+                showCompletedBanner = true
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            }
+            lastObservedRunning = running
+            delay(500)
+        }
+    }
+
+    fun startTimer() {
+        showCompletedBanner = false
+        val intent = Intent(context, FloatingTimerService::class.java).apply {
+            action = FloatingTimerService.ACTION_START
+            putExtra(FloatingTimerService.EXTRA_SECONDS, duration * 60)
+            putExtra(FloatingTimerService.EXTRA_STYLE, style)
+        }
+        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+    }
+
+    fun timerAction(action: String) {
+        val intent = Intent(context, FloatingTimerService::class.java).setAction(action)
+        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+    }
+
+    val totalSeconds = (duration * 60).coerceAtLeast(1)
+    val progress = (1f - remaining.toFloat() / totalSeconds).coerceIn(0f, 1f)
+
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Eco, null, tint = Accent, modifier = Modifier.size(23.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Focus", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Surface(shape = CircleShape, color = Soft) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Bolt, null, tint = Accent, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("$cycles sessions", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = SurfaceTone,
+            border = BorderStroke(1.dp, OutlineTone.copy(alpha = .7f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(Accent, CircleShape))
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(if (mode == "Focus") "CURRENT SESSION" else "RECOVERY BREAK", color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(if (mode == "Focus") "Deep Work Session" else mode, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (running) {
+                    Icon(Icons.Rounded.FiberManualRecord, null, tint = Accent, modifier = Modifier.size(10.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("LIVE", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Soft.copy(alpha = .65f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Focus", "Short break", "Long break").forEach { item ->
+                    FilterChip(
+                        selected = mode == item,
+                        onClick = {
+                            if (!running) {
+                                mode = item
+                                duration = when (item) { "Short break" -> 5; "Long break" -> 15; else -> 25 }
+                                remaining = duration * 60
+                                showCompletedBanner = false
+                                prefs.edit().putInt("remaining", remaining).putInt("duration", remaining).putBoolean("paused", false).apply()
+                            }
+                        },
+                        label = { Text(item, fontSize = 11.sp, maxLines = 1) },
+                        enabled = !running
+                    )
+                }
+            }
+        }
+
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 3.dp).size(250.dp)) {
+            DayflowProgressRing(
+                progress = progress,
+                modifier = Modifier.fillMaxSize(),
+                strokeWidth = 13f
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        when { running -> "STAY IN FLOW"; paused -> "SESSION PAUSED"; remaining == 0 -> "SESSION COMPLETE"; else -> "READY TO FOCUS" },
+                        color = if (running) Accent else Muted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                    AnimatedContent(targetState = remaining, label = "focus-countdown") { value ->
+                        Text("%02d:%02d".format(value / 60, value % 60), color = Ink, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                    }
+                    Text(if (running) "One task at a time." else if (paused) "Pick up where you left off." else "A little progress starts here.", color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+
+        Panel {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Choose duration", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = { customDialog = true }, enabled = !running) {
+                    Icon(Icons.Rounded.Tune, null)
+                    Text("Custom")
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(15, 25, 45, 60).forEach { minutes ->
+                    val selected = duration == minutes && mode == "Focus"
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selected) Soft else SurfaceTone,
+                        border = BorderStroke(1.dp, if (selected) Accent else OutlineTone),
+                        modifier = Modifier.weight(1f).height(40.dp).clip(CircleShape)
+                            .clickable(enabled = !running) {
+                                mode = "Focus"
+                                duration = minutes
+                                remaining = minutes * 60
+                                showCompletedBanner = false
+                                prefs.edit().putInt("remaining", remaining).putInt("duration", remaining).putBoolean("paused", false).apply()
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("${minutes}m", color = if (selected) Accent else Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Text("Choose a session length that suits the task.", color = Muted, fontSize = 11.sp)
+        }
+
+        Button(
+            onClick = {
+                showCompletedBanner = false
+                when {
+                    running -> timerAction(FloatingTimerService.ACTION_PAUSE)
+                    paused -> timerAction(FloatingTimerService.ACTION_RESUME)
+                    remaining == 0 -> startTimer()
+                    else -> startTimer()
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(55.dp),
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White)
+        ) {
+            Icon(if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(if (running) "Pause session" else if (paused) "Resume focus" else "Start focus", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = {
+                    if (running) showGiveUpDialog = true
+                    else {
+                        timerAction(FloatingTimerService.ACTION_STOP)
+                        remaining = duration * 60
+                        paused = false
+                        showCompletedBanner = false
+                    }
+                },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = CircleShape
+            ) {
+                Icon(Icons.Rounded.Stop, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Reset")
+            }
+            OutlinedButton(
+                onClick = { permissionInfo = true },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = CircleShape
+            ) {
+                Icon(Icons.Rounded.PictureInPictureAlt, null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (overlayAllowed) "Floating timer" else "Enable floating")
+            }
+        }
+
+        if (showCompletedBanner) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Soft, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CheckCircle, null, tint = Accent)
+                    Spacer(Modifier.width(9.dp))
+                    Text("Session complete. Take a short reset before your next task.", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.PictureInPictureAlt, null, tint = Accent)
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Floating timer", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Keep your countdown visible while using other apps.", color = Muted, fontSize = 11.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("BUBBLE" to "Bubble", "PILL" to "Pill").forEach { (value, label) ->
+                    FilterChip(
+                        selected = style == value,
+                        onClick = { style = value; prefs.edit().putString("style", value).apply() },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Text(
+                if (overlayAllowed) "Overlay access is enabled. Start a session to show the floating timer."
+                else "Overlay access is optional. The in-app timer and notification still work without it.",
+                color = Muted, fontSize = 11.sp
+            )
+        }
+
+        Panel {
+            Text("FOCUS SUPPORT", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("Set up your distraction controls", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Configure the app-level focus protections available on this device. Android permissions are always controlled by you.", color = Muted, fontSize = 11.sp)
+            FocusGuardPanel()
+        }
+
+        Panel { StudyIntelligencePanel() }
+        Spacer(Modifier.height(92.dp))
+    }
+
+    if (customDialog) {
+        AlertDialog(
+            onDismissRequest = { customDialog = false },
+            title = { Text("Custom focus duration", color = Ink) },
+            text = {
+                OutlinedTextField(
+                    value = customMinutes,
+                    onValueChange = { customMinutes = it.filter(Char::isDigit).take(3) },
+                    singleLine = true,
+                    label = { Text("Minutes") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val minutes = customMinutes.toIntOrNull()?.coerceIn(1, 180)
+                    if (minutes != null) {
+                        duration = minutes
+                        mode = "Focus"
+                        remaining = minutes * 60
+                        prefs.edit().putInt("remaining", remaining).putInt("duration", remaining).putBoolean("paused", false).apply()
+                    }
+                    customDialog = false
+                }) { Text("Apply") }
+            },
+            dismissButton = { TextButton(onClick = { customDialog = false }) { Text("Cancel") } },
+            containerColor = SurfaceTone
+        )
+    }
+
+    if (permissionInfo) {
+        AlertDialog(
+            onDismissRequest = { permissionInfo = false },
+            title = { Text("Floating timer permission", color = Ink) },
+            text = {
+                Text(
+                    "Android asks you to approve Display over other apps. DAYFLOW uses this permission only to show your movable timer bubble or pill. You can decline and continue using the in-app timer and notification.",
+                    color = Muted
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    permissionInfo = false
+                    if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(context)) {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                    }
+                }) { Text("Open settings") }
+            },
+            dismissButton = { TextButton(onClick = { permissionInfo = false }) { Text("Not now") } },
+            containerColor = SurfaceTone
+        )
+    }
+
+    if (showGiveUpDialog) {
+        AlertDialog(
+            onDismissRequest = { showGiveUpDialog = false },
+            containerColor = SurfaceTone,
+            title = { Text("End this focus session?", color = Ink, fontWeight = FontWeight.Bold) },
+            text = { Text("You can reset the timer now, or keep your current session running.", color = Muted) },
+            confirmButton = {
+                TextButton(onClick = { showGiveUpDialog = false }) { Text("Keep focusing", color = Accent) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showGiveUpDialog = false
+                    timerAction(FloatingTimerService.ACTION_STOP)
+                    remaining = duration * 60
+                    paused = false
+                }) { Text("End session", color = Color(0xFFE06F70)) }
+            }
+        )
+    }
 }
 
 @Composable
