@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-private val P @Composable get() = LocalDayflowPalette.current
+private val P: DayflowPalette @Composable get() = LocalDayflowPalette.current
 private val Ink @Composable get() = P.ink
 private val Muted @Composable get() = P.muted
 private val Accent @Composable get() = P.accent
@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val label: String) {
+private enum class NavTab(val label: String) {
     TODAY("Today"), HABITS("Habits"), FOCUS("Focus"), INTELLIGENCE("Intelligence"), SETTINGS("Settings")
 }
 private data class PlanItem(val title: String, val minutes: Int, val priority: Int, val done: Boolean = false)
@@ -67,7 +67,7 @@ private fun decodePlan(s: String): PlanItem? = runCatching {
 private fun DayflowApp(dao: DayflowDao) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dayflow_preferences", 0) }
-    var tab by remember { mutableStateOf(Tab.TODAY) }
+    var tab by remember { mutableStateOf(NavNavTab.TODAY) }
     var theme by remember {
         mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","PASTEL_LIGHT")!!) }
             .getOrDefault(DayflowThemeMode.PASTEL_LIGHT))
@@ -103,13 +103,13 @@ private fun DayflowApp(dao: DayflowDao) {
             containerColor = P.background,
             bottomBar = {
                 NavigationBar(containerColor = SurfaceTone) {
-                    Tab.entries.forEach { item ->
+                    NavTab.entries.forEach { item ->
                         val icon = when(item) {
                             Tab.TODAY -> Icons.Rounded.Home
-                            Tab.HABITS -> Icons.Rounded.SelfImprovement
-                            Tab.FOCUS -> Icons.Rounded.Timer
-                            Tab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
-                            Tab.SETTINGS -> Icons.Rounded.Settings
+                            NavTab.HABITS -> Icons.Rounded.SelfImprovement
+                            NavTab.FOCUS -> Icons.Rounded.Timer
+                            NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
+                            NavTab.SETTINGS -> Icons.Rounded.Settings
                         }
                         NavigationBarItem(selected=tab==item,onClick={tab=item},
                             icon={Icon(icon,null)},label={Text(item.label,fontSize=10.sp)},
