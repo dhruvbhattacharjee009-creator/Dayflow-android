@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class NavTab(val label: String) {
-    TODAY("Today"), HABITS("Habits"), FOCUS("Focus"), INTELLIGENCE("Intelligence"), SETTINGS("Settings")
+    TODAY("Today"), HABITS("Habits"), FOCUS("Focus"), PROGRESS("Progress"), INTELLIGENCE("Intelligence"), SETTINGS("Settings")
 }
 private data class PlanItem(val title: String, val minutes: Int, val priority: Int, val done: Boolean = false)
 private data class GoalItem(val title: String, val outcome: String)
@@ -139,6 +139,7 @@ fun DayflowApp(dao: DayflowDao) {
                                 NavTab.TODAY -> Icons.Rounded.Home
                                 NavTab.HABITS -> Icons.Rounded.SelfImprovement
                                 NavTab.FOCUS -> Icons.Rounded.Timer
+                                NavTab.PROGRESS -> Icons.Rounded.Insights
                                 NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
                                 NavTab.SETTINGS -> Icons.Rounded.Settings
                             }
@@ -166,6 +167,7 @@ fun DayflowApp(dao: DayflowDao) {
                 NavTab.HABITS -> HabitsScreen(habits,{scope.launch{dao.addHabit(HabitEntity(title=it))}},
                     {scope.launch{dao.setHabitDone(it.id,!it.completedToday)}},{scope.launch{dao.deleteHabit(it.id)}},Modifier.padding(padding))
                 NavTab.FOCUS -> FocusScreen(Modifier.padding(padding))
+                NavTab.PROGRESS -> ProgressScreen(tasks, habits, Modifier.padding(padding))
                 NavTab.INTELLIGENCE -> IntelligenceScreen(
                     plans,::savePlans,goals,::saveGoals,times,::saveTimes,estimates,::saveEstimates,
                     reflection,{ reflection=it; prefs.edit().putString("reflection",it).apply() },Modifier.padding(padding))
