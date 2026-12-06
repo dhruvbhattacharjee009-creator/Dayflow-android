@@ -2,35 +2,27 @@
 
 **Take control of your time. Build your future.**
 
-DAYFLOW is a native Android productivity and digital-wellbeing app. It is being developed offline-first with local storage and a privacy-focused approach.
+DAYFLOW is a native Android productivity and digital-wellbeing app, designed with local-first data handling and explicit user control.
 
-## Phase 1 foundation
+## Features
 
 - Today dashboard with task creation, completion and deletion
-- Habits list with daily check-off
-- Focus timer with 15, 25 and 45 minute presets
-- Progress snapshot
-- Room database for locally persisted tasks and habits
-- GitHub Actions debug APK build
+- Habits and daily check-offs
+- Focus timer and progress overview
+- Study Intelligence: app-level usage totals for today, with user-controlled Study / Other / Ignore categories
+- Optional app blocking for apps the user selects and only during a focus-blocking session they start
+- Local preferences and task data
 
-## Technology
+## Privacy and sensitive access
 
-- Kotlin
-- Jetpack Compose and Material 3
-- Room database
-- Coroutines and Flow
-- GitHub Actions
+DAYFLOW does not request broad visibility into every installed package. The manifest declares a launcher-activity query so the app can discover launchable apps needed by its app list, rather than using `QUERY_ALL_PACKAGES`.
+
+Study Intelligence uses Android's special Usage Access setting (`PACKAGE_USAGE_STATS`) to read app-level foreground-time summaries. This information is processed on-device by the current implementation; the app does not include a network upload feature for usage records.
+
+App blocking is optional and requires the user to manually enable DAYFLOW's Accessibility Service in Android Settings. The service subscribes only to window-state-change events, checks whether the foreground package is one of the user's selected apps, and does not request access to window content (`canRetrieveWindowContent=false`). It does not inspect text, forms, passwords, or page contents. Blocking can be activated only by the user's in-app session switch and can be ended from the blocked screen.
+
+Android may still show prominent warnings for sideloaded apps that request Usage Access or Accessibility access. Removing broad package visibility does not guarantee that Play Protect warnings will disappear. DAYFLOW does not attempt to hide its behaviour or bypass Play Protect.
 
 ## Build
 
-The GitHub Actions workflow generates the Gradle wrapper, builds `:app:assembleDebug`, and uploads an artifact named **DAYFLOW-debug-apk**.
-
-Open the repository's **Actions** tab, select the latest successful **DAYFLOW Android CI** run, and download its artifact.
-
-## Privacy and permissions
-
-Phase 1 requests no special permissions and does not monitor or block other apps. Future digital-wellbeing features will use transparent onboarding, explicit user authorization, and an emergency exit. Focus sessions will remain user-controlled.
-
-## Current limitation
-
-The Phase 1 focus timer runs while the app is open in the foreground. Background timing, usage analytics, and app blocking are planned for later milestones and are not claimed as implemented.
+GitHub Actions runs `:app:assembleDebug` and uploads the **DAYFLOW-debug-apk** artifact. A successful build confirms compilation and packaging, not a Play Protect certification or complete on-device security review.
