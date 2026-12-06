@@ -16,7 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dayflow.app.ui.LocalDayflowPalette\nimport com.dayflow.app.ui.dayflowPressScale
+import com.dayflow.app.ui.LocalDayflowPalette
+import com.dayflow.app.ui.dayflowPressScale
 import java.util.Calendar
 
 private enum class UsageKind { STUDY, DISTRACTION, UNCLASSIFIED }
