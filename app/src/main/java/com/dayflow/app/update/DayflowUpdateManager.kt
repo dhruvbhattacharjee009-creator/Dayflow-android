@@ -66,7 +66,10 @@ object DayflowUpdateManager {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            val currentVersion = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else @Suppress("DEPRECATION") packageInfo.versionCode.toLong()
+            val currentVersion = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else {
+                @Suppress("DEPRECATION")
+                packageInfo.versionCode.toLong()
+            }
             if (release.versionCode <= currentVersion) {
                 mutableState.value = DayflowUpdateState.UpToDate
                 return@withLock
@@ -200,8 +203,9 @@ object DayflowUpdateManager {
             apkName = apkName,
             apkUrl = apkUrl,
             sha256 = hash,
-            notes = meta.optString("releaseNotes", api.optString("body", "A new DAYFLOW version is available."))
-                .ifBlank { "A new DAYFLOW version is available." }
+            notes = meta.optString("releaseNotes").ifBlank {
+                api.optString("body").ifBlank { "A new DAYFLOW version is available." }
+            }
         )
     }
 
