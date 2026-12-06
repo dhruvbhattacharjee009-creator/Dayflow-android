@@ -23,15 +23,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayflow.app.data.*
+import com.dayflow.app.ui.DayflowAppearance
+import com.dayflow.app.ui.DayflowThemeMode
+import com.dayflow.app.ui.LocalDayflowPalette
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Ink = Color(0xFF242522)
-private val Muted = Color(0xFF77796F)
-private val Paper = Color(0xFFF7F7F2)
-private val Orange = Color(0xFFE58A45)
-private val SoftOrange = Color(0xFFFFE9D7)
-private val Line = Color(0xFFE7E7DF)
+private val Ink: Color @Composable get() = LocalDayflowPalette.current.ink
+private val Muted: Color @Composable get() = LocalDayflowPalette.current.muted
+private val Paper: Color @Composable get() = LocalDayflowPalette.current.background
+private val Orange: Color @Composable get() = LocalDayflowPalette.current.accent
+private val SoftOrange: Color @Composable get() = LocalDayflowPalette.current.accentSoft
+private val Line: Color @Composable get() = LocalDayflowPalette.current.outline
+private val SurfaceColor: Color @Composable get() = LocalDayflowPalette.current.surface
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,30 +47,35 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Tab(val label: String) {
-    TODAY("Today"), HABITS("Habits"), FOCUS("Focus"), PROGRESS("Progress")
+    TODAY("Today"), HABITS("Habits"), FOCUS("Focus"), PROGRESS("Progress"), SETTINGS("Settings")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayflowApp(dao: DayflowDao) {
     var selected by remember { mutableStateOf(Tab.TODAY) }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("dayflow_preferences", 0) }
+    var themeMode by remember {
+        mutableStateOf(runCatching {
+            DayflowThemeMode.valueOf(preferences.getString("theme_mode", "PASTEL_LIGHT") ?: "PASTEL_LIGHT")
+        }.getOrDefault(DayflowThemeMode.PASTEL_LIGHT))
+    }
     val tasks by dao.observeTasks().collectAsStateWithLifecycle(initialValue = emptyList())
     val habits by dao.observeHabits().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    MaterialTheme(colorScheme = lightColorScheme(
-        primary = Orange, onPrimary = Color.White, background = Paper,
-        surface = Color.White, onSurface = Ink, secondary = Muted
-    )) {
+    DayflowAppearance(themeMode) {
         Scaffold(
             containerColor = Paper,
             bottomBar = {
-                NavigationBar(containerColor = Color.White) {
+                NavigationBar(containerColor = SurfaceColor) {
                     Tab.entries.forEach { tab ->
                         val icon = when (tab) {
                             Tab.TODAY -> Icons.Rounded.Home
                             Tab.HABITS -> Icons.Rounded.SelfImprovement
                             Tab.FOCUS -> Icons.Rounded.Timer
                             Tab.PROGRESS -> Icons.Rounded.Insights
+                            Tab.SETTINGS -> Icons.Rounded.Settings
                         }
                         NavigationBarItem(
                             selected = selected == tab,
@@ -102,6 +112,10 @@ private fun DayflowApp(dao: DayflowDao) {
                     habits.count { it.completedToday }, habits.size,
                     Modifier.padding(padding)
                 )
+                Tab.SETTINGS -> SettingsScreen(themeMode, { mode ->
+                    themeMode = mode
+                    preferences.edit().putString("theme_mode", mode.name).apply()
+                }, Modifier.padding(padding))
             }
         }
     }
@@ -135,7 +149,7 @@ private fun TodayScreen(
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("DAILY MOMENTUM", color = Color(0xFFFFC69D), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$done", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text("$done", color = SurfaceColor, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         Text(" / ${tasks.size} tasks completed", color = Color(0xFFCACBC4), modifier = Modifier.padding(bottom = 6.dp))
                     }
                     LinearProgressIndicator(
@@ -168,7 +182,7 @@ private fun TodayScreen(
 
 @Composable
 private fun TaskRow(task: TaskEntity, onToggle: () -> Unit, onDelete: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceColor, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 shape = CircleShape, color = if (task.isDone) Orange else Color.White,
@@ -331,4 +345,56 @@ private fun AddItemDialog(title: String, hint: String, confirm: String, onDismis
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } },
         containerColor = Color.White
     )
+}
+
+
+@Composable
+private fun SettingsScreen(
+    selected: DayflowThemeMode,
+    onSelect: (DayflowThemeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item { PageHeader("Make it feel like yours", "Appearance", "Choose a calm workspace that suits you.") }
+        item {
+            Text("PASTEL COLOUR", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChoice("Pastel · Light", DayflowThemeMode.PASTEL_LIGHT, selected, onSelect)
+                ThemeChoice("Pastel · Dark", DayflowThemeMode.PASTEL_DARK, selected, onSelect)
+            }
+        }
+        item {
+            Text("DOODLE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChoice("Doodle · Light", DayflowThemeMode.DOODLE_LIGHT, selected, onSelect)
+                ThemeChoice("Doodle · Dark", DayflowThemeMode.DOODLE_DARK, selected, onSelect)
+            }
+        }
+        item { ThemeChoice("Follow device setting", DayflowThemeMode.SYSTEM, selected, onSelect) }
+        item { Text("Your choice is saved on this device.", color = Muted, fontSize = 12.sp) }
+    }
+}
+
+@Composable
+private fun ThemeChoice(
+    label: String,
+    mode: DayflowThemeMode,
+    selected: DayflowThemeMode,
+    onSelect: (DayflowThemeMode) -> Unit
+) {
+    Surface(
+        color = if (selected == mode) SoftOrange else SurfaceColor,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, if (selected == mode) Orange else Line),
+        modifier = Modifier.fillMaxWidth().clickable { onSelect(mode) }
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Ink, modifier = Modifier.weight(1f), fontSize = 14.sp)
+            if (selected == mode) Icon(Icons.Rounded.CheckCircle, null, tint = Orange)
+        }
+    }
 }
