@@ -8,6 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -31,24 +38,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 object DayflowMotion {
-    const val MICRO_MS = 160
-    const val COMPONENT_MS = 260
-    const val SCREEN_MS = 360
+    const val MICRO_MS = 180
+    const val COMPONENT_MS = 340
+    const val SCREEN_MS = 420
+    const val STAGGER_MS = 48
 }
 
 @Composable
 fun MotionVisibility(visible: Boolean, modifier: Modifier = Modifier, delayMillis: Int = 0, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible, modifier = modifier,
-        enter = fadeIn(animationSpec = tween(durationMillis = DayflowMotion.COMPONENT_MS, delayMillis = delayMillis)) +
-            scaleIn(initialScale = 0.96f, animationSpec = spring(dampingRatio = 0.82f)),
-        exit = fadeOut(animationSpec = tween(DayflowMotion.MICRO_MS)) + scaleOut(targetScale = 0.98f, animationSpec = tween(DayflowMotion.MICRO_MS))
+        enter = fadeIn(animationSpec = tween(durationMillis = DayflowMotion.COMPONENT_MS, delayMillis = delayMillis, easing = FastOutSlowInEasing)) +
+            slideInVertically(animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f), initialOffsetY = { (it * 0.12f).toInt() }) +
+            scaleIn(initialScale = 0.94f, animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f)),
+        exit = fadeOut(animationSpec = tween(DayflowMotion.MICRO_MS)) +
+            slideOutVertically(targetOffsetY = { (it * 0.06f).toInt() }, animationSpec = tween(DayflowMotion.MICRO_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(targetScale = 0.975f, animationSpec = tween(DayflowMotion.MICRO_MS))
     ) { content() }
 }
 
 @Composable
 fun AnimatedNumber(value: Int, modifier: Modifier = Modifier, suffix: String = "") {
-    AnimatedContent(targetState = value, label = "dayflow-number") { target ->
+    AnimatedContent(targetState = value, modifier = modifier, transitionSpec = {
+        (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 2 }) togetherWith
+            (fadeOut(tween(140)) + slideOutVertically(tween(180)) { -it / 3 })
+    }, label = "dayflow-number") { target ->
         Text("$target$suffix", modifier = modifier, fontWeight = FontWeight.Bold)
     }
 }
@@ -63,20 +77,25 @@ fun DayflowProgressRing(
         animationSpec = spring(dampingRatio = 0.86f, stiffness = 240f),
         label = "dayflow-progress"
     )
-    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val pulse = rememberInfiniteTransition(label = "focus-ring-breath")
+    val glowAlpha by pulse.animateFloat(initialValue = 0.10f, targetValue = 0.25f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "focus-ring-glow")
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)
     val progressColor = MaterialTheme.colorScheme.primary
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
-            val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-            drawArc(trackColor, -90f, 360f, false, style = stroke)
-            drawArc(progressColor, -90f, 360f * animated, false, style = stroke)
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = size.minDimension / 2f
+            drawArc(progressColor.copy(alpha = glowAlpha), -90f, 360f * animated, false,
+                style = Stroke(width = strokeWidth * 2.8f, cap = StrokeCap.Round))
+            drawArc(trackColor, -90f, 360f, false, style = Stroke(width = strokeWidth, cap = StrokeCap.Round))
+            drawArc(progressColor, -90f, 360f * animated, false, style = Stroke(width = strokeWidth, cap = StrokeCap.Round))
             if (animated > 0.005f) {
                 val angle = Math.toRadians(-90.0 + 360.0 * animated)
-                val radius = size.minDimension / 2f
-                val center = Offset(size.width / 2f, size.height / 2f)
                 val point = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius,
                     center.y + kotlin.math.sin(angle).toFloat() * radius)
-                drawCircle(progressColor.copy(alpha = 0.16f), strokeWidth * 1.2f, point)
+                drawCircle(progressColor.copy(alpha = glowAlpha), strokeWidth * 1.9f, point)
+                drawCircle(progressColor, strokeWidth * 0.52f, point)
             }
         }
         content()
@@ -89,12 +108,14 @@ fun Modifier.dayflowPressScale(): Modifier {
     val pressedState = remember { mutableStateOf(false) }
     val pressed = pressedState.value
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        targetValue = if (pressed) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 620f),
         label = "dayflow-press-scale"
     )
+    val lift by animateFloatAsState(targetValue = if (pressed) 2f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f), label = "dayflow-press-lift")
     return this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .graphicsLayer { scaleX = scale; scaleY = scale; translationY = lift }
         .pointerInput(Unit) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)
