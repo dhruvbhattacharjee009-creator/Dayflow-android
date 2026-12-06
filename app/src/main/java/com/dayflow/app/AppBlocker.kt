@@ -50,7 +50,6 @@ class DayflowAccessibilityService : AccessibilityService() {
         if (!DayflowBlockState.isActive(this)) return
         val packageName = event.packageName?.toString() ?: return
         if (packageName == this.packageName || packageName !in DayflowBlockState.selected(this)) return
-        DayflowBlockState.setActive(this, false)
         performGlobalAction(GLOBAL_ACTION_HOME)
         startActivity(Intent(this, BlockedActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
