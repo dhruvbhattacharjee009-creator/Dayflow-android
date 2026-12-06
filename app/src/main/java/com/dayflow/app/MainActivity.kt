@@ -241,7 +241,6 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
             Text(if(running)"Pause session" else "Start focus")
         }
         OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
-        Panel { AppBlockerPanel() }
         Panel { StudyIntelligencePanel() }
     }
 }
