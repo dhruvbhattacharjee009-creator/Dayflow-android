@@ -344,13 +344,14 @@ private fun IntelligenceScreen(
     LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(13.dp)) {
         item { Header("Your personal operating system","Intelligence","Plan realistically. Learn from your days. Stay balanced.") }
         item {
-            ScrollableTabRow(selectedTabIndex=listOf("Plan","Goals","Reality","Reflect","Balance").indexOf(section),edgePadding=0.dp) {
-                listOf("Plan","Goals","Reality","Reflect","Balance").forEachIndexed { i,s ->
+            ScrollableTabRow(selectedTabIndex=listOf("Plan","Study","Goals","Reality","Reflect","Balance").indexOf(section),edgePadding=0.dp) {
+                listOf("Plan","Study","Goals","Reality","Reflect","Balance").forEachIndexed { i,s ->
                     Tab(selected=section==s,onClick={section=s},text={Text(s)})
                 }
             }
         }
         when(section) {
+            "Study" -> { item { StudyIntelligenceDashboard() } }
             "Plan" -> {
                 item { Panel {
                     Text("ADAPTIVE DAY",color=Accent,fontWeight=FontWeight.Bold,fontSize=10.sp)
