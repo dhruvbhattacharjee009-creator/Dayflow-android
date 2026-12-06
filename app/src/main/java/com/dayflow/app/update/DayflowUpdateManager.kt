@@ -181,8 +181,8 @@ object DayflowUpdateManager {
             val asset = assets.getJSONObject(index)
             val name = asset.optString("name")
             val url = asset.optString("browser_download_url")
-            if (name.isNotBlank() && url.startsWith("https://")) assetUrls[name] = url
-            if (name == META_ASSET) metadataUrl = url
+            if (name.isNotBlank() && url.startsWith("https://github.com/")) assetUrls[name] = url
+            if (name == META_ASSET && url.startsWith("https://github.com/")) metadataUrl = url
         }
         val metadataLink = metadataUrl ?: throw IllegalStateException("The release is missing $META_ASSET.")
         val meta = getJson(metadataLink)
@@ -219,6 +219,7 @@ object DayflowUpdateManager {
             setRequestProperty("User-Agent", "DAYFLOW-Android-Updater")
         }
         try {
+            if (connection.responseCode == 404) throw IllegalStateException("No stable DAYFLOW release has been published yet.")
             if (connection.responseCode !in 200..299) throw IllegalStateException("GitHub returned HTTP ${connection.responseCode}.")
             return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
