@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dayflow.app.ui.LocalDayflowPalette
+import com.dayflow.app.ui.LocalDayflowPalette\nimport com.dayflow.app.ui.dayflowPressScale
 import java.util.Calendar
 
 private enum class UsageKind { STUDY, DISTRACTION, UNCLASSIFIED }
@@ -78,7 +78,7 @@ fun StudyIntelligencePanel() {
         Text("Today's device usage, processed on this phone.", color = palette.muted, fontSize = 12.sp)
         if (!permitted) {
             Button(onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
-                modifier = Modifier.fillMaxWidth()) { Text("Grant usage access") }
+                modifier = Modifier.dayflowPressScale().fillMaxWidth()) { Text("Grant usage access") }
             Text("Android requires Usage Access permission to measure time spent in apps. DAYFLOW does not upload this data.", color = palette.muted, fontSize = 11.sp)
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
