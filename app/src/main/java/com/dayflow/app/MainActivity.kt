@@ -149,7 +149,7 @@ private fun TodayScreen(
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("DAILY MOMENTUM", color = Color(0xFFFFC69D), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$done", color = SurfaceColor, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text("$done", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         Text(" / ${tasks.size} tasks completed", color = Color(0xFFCACBC4), modifier = Modifier.padding(bottom = 6.dp))
                     }
                     LinearProgressIndicator(
