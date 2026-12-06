@@ -212,7 +212,7 @@ private fun TodayScreen(tasks:List<TaskEntity>,add:(String)->Unit,toggle:(TaskEn
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("YOUR DAILY MOMENTUM",color=Color(0xFFF0A36B),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-                        Text("A fresh start.\\nA little progress.",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
+                        Text("A fresh start.\nA little progress.",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
                         Text("$done of ${tasks.size} priorities completed",color=Color(0xFFD4D1C9),fontSize=12.sp)
                     }
                     DayflowProgressRing(
