@@ -102,7 +102,7 @@ fun DayflowProgressRing(
         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f
-            drawArc(progressColor.copy(alpha = glowState.floatValue), -90f, 360f * animated, false,
+            drawArc(progressColor.copy(alpha = glowState.value), -90f, 360f * animated, false,
                 style = Stroke(width = strokeWidth * 2.4f, cap = StrokeCap.Round))
             drawArc(trackColor, -90f, 360f, false, style = Stroke(width = strokeWidth, cap = StrokeCap.Round))
             drawArc(progressColor, -90f, 360f * animated, false, style = Stroke(width = strokeWidth, cap = StrokeCap.Round))
@@ -110,7 +110,7 @@ fun DayflowProgressRing(
                 val angle = Math.toRadians(-90.0 + 360.0 * animated)
                 val point = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius,
                     center.y + kotlin.math.sin(angle).toFloat() * radius)
-                drawCircle(progressColor.copy(alpha = glowState.floatValue), strokeWidth * 1.8f, point)
+                drawCircle(progressColor.copy(alpha = glowState.value), strokeWidth * 1.8f, point)
                 drawCircle(progressColor, strokeWidth * 0.52f, point)
             }
         }
