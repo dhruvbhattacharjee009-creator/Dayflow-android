@@ -88,6 +88,11 @@ class BlockedActivity : ComponentActivity() {
     }
 }
 
+private fun isDayflowAccessibilityEnabled(context: Context): Boolean =
+    Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.contains(context.packageName) == true
+
 @Composable
 fun AppBlockerPanel() {
     val context = LocalContext.current
@@ -103,10 +108,16 @@ fun AppBlockerPanel() {
                 .sortedBy { it.label.lowercase() }
         }.getOrDefault(emptyList())
     }
-    val accessibilityEnabled = remember {
-        Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
-            Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-                ?.contains(context.packageName) == true
+    var accessibilityEnabled by remember { mutableStateOf(isDayflowAccessibilityEnabled(context)) }
+    DisposableEffect(context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                accessibilityEnabled = isDayflowAccessibilityEnabled(context)
+            }
+        }
+        val lifecycle = androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("APP BLOCKING", color = palette.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
