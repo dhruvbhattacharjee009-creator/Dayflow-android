@@ -1,6 +1,11 @@
 package com.dayflow.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -83,7 +88,7 @@ private fun DayflowApp(dao: DayflowDao) {
     val prefs = remember { context.getSharedPreferences("dayflow_preferences", 0) }
     var tab by remember { mutableStateOf(NavTab.TODAY) }
     var theme by remember {
-        mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","PASTEL_LIGHT")!!) }
+        mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","DYNAMIC_LIGHT")!!) }
             .getOrDefault(DayflowThemeMode.PASTEL_LIGHT))
     }
     val tasks by dao.observeTasks().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -116,7 +121,7 @@ private fun DayflowApp(dao: DayflowDao) {
         Scaffold(
             containerColor = P.background,
             bottomBar = {
-                NavigationBar(containerColor = SurfaceTone) {
+                NavigationBar(containerColor = SurfaceTone.copy(alpha=.96f), tonalElevation=8.dp) {
                     NavTab.entries.forEach { item ->
                         val icon = when(item) {
                             NavTab.TODAY -> Icons.Rounded.Home
@@ -171,7 +176,7 @@ private fun Header(kicker:String,title:String,subtitle:String) {
 @Composable
 private fun Panel(content:@Composable ColumnScope.()->Unit) {
     MotionVisibility(visible=true) {
-        Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize().dayflowPressScale()) {
+        Surface(color=SurfaceTone,shape=RoundedCornerShape(26.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.55f)),shadowElevation=3.dp, modifier=Modifier.animateContentSize().dayflowPressScale()) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
         }
     }
@@ -226,36 +231,63 @@ private fun HabitsScreen(habits:List<HabitEntity>,add:(String)->Unit,toggle:(Hab
 
 @Composable
 private fun FocusScreen(modifier:Modifier=Modifier) {
-    var duration by remember { mutableIntStateOf(25) }
-    var left by remember { mutableIntStateOf(1500) }
-    var running by remember { mutableStateOf(false) }
-    LaunchedEffect(running,left) { if(running && left>0) { delay(1000); left--; if(left==0) running=false } }
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)) {
-        Header("One thing at a time","Find your focus.","Give one task your full attention.")
-        Spacer(Modifier.height(12.dp))
-        DayflowProgressRing(
-            progress = (duration * 60 - left).toFloat() / (duration * 60),
-            modifier = Modifier.size(238.dp), strokeWidth = 11f
-        ) {
-            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Text("FOCUS SESSION",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                AnimatedContent(targetState=left,label="focus-timer-digits",transitionSpec={
-                    (fadeIn(tween(150))+slideInVertically(tween(190)){it/3}) togetherWith
-                        (fadeOut(tween(100))+slideOutVertically(tween(150)){-it/3})
-                }) { seconds -> Text("%02d:%02d".format(seconds/60,seconds%60),color=Ink,fontSize=46.sp,fontWeight=FontWeight.Bold) }
-                Text(if(left==0)"Session complete" else if(running)"Stay with it" else "Ready when you are",color=Muted,fontSize=12.sp)
-            }
-        }
-        Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { listOf(15,25,45).forEach { m ->
-            FilterChip(selected=duration==m,onClick={if(!running){duration=m;left=m*60}},label={Text("$m min")})
-        } }
-        Button(onClick={if(running)running=false else {if(left==0)left=duration*60;running=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)) {
-            AnimatedContent(targetState=running,label="focus-primary-action") { isRunning -> Text(if(isRunning)"Pause session" else "Start focus") }
-        }
-        OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
-        Panel { FocusGuardPanel() }
-        Panel { StudyIntelligencePanel() }
-    }
+ val context=LocalContext.current
+ val prefs=remember{context.getSharedPreferences("dayflow_floating_timer",0)}
+ var duration by remember{mutableIntStateOf(25)}
+ var remaining by remember{mutableIntStateOf(prefs.getInt("remaining",1500))}
+ var running by remember{mutableStateOf(prefs.getBoolean("running",false))}
+ var style by remember{mutableStateOf(prefs.getString("style","BUBBLE")?:"BUBBLE")}
+ var mode by remember{mutableStateOf("Focus")}
+ var custom by remember{mutableStateOf(false)}
+ var customMinutes by remember{mutableStateOf("35")}
+ var permissionInfo by remember{mutableStateOf(false)}
+ var overlayAllowed by remember{mutableStateOf(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(context))}
+ var cycles by remember{mutableIntStateOf(prefs.getInt("cycles",0))}
+ LaunchedEffect(Unit){while(true){
+  running=prefs.getBoolean("running",false)
+  remaining=if(running)((prefs.getLong("end_elapsed",0L)-SystemClock.elapsedRealtime()).coerceAtLeast(0L)/1000L).toInt() else prefs.getInt("remaining",duration*60)
+  overlayAllowed=Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(context)
+  if(running&&remaining==0){running=false;cycles++;prefs.edit().putInt("cycles",cycles).apply()}
+  delay(500)
+ }}
+ fun startTimer(){val i=Intent(context,FloatingTimerService::class.java).apply{action=FloatingTimerService.ACTION_START;putExtra(FloatingTimerService.EXTRA_SECONDS,duration*60);putExtra(FloatingTimerService.EXTRA_STYLE,style)};if(Build.VERSION.SDK_INT>=26)context.startForegroundService(i)else context.startService(i)}
+ fun action(a:String){context.startService(Intent(context,FloatingTimerService::class.java).setAction(a))}
+ Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)){
+  Header("Your space to do deep work","Make room for focus.","A calmer, more intentional way to make progress.")
+  Surface(color=Soft,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.AutoAwesome,null,tint=Accent);Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("FOCUS RHYTHM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("$cycles sessions completed in this visit",color=Ink,fontSize=13.sp,fontWeight=FontWeight.SemiBold)}}}
+  Panel{
+   Text("SESSION TYPE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("Focus","Short break","Long break").forEach{item->FilterChip(selected=mode==item,onClick={if(!running){mode=item;duration=when(item){"Short break"->5;"Long break"->15;else->25};remaining=duration*60;prefs.edit().putInt("remaining",remaining).apply()}},label={Text(item,fontSize=11.sp)})}}
+  }
+  DayflowProgressRing(progress=if(duration==0)0f else (duration*60-remaining).toFloat()/(duration*60),modifier=Modifier.size(250.dp),strokeWidth=13f){
+   Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+    Text(if(mode=="Focus")"STAY PRESENT" else mode.uppercase(),color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    AnimatedContent(targetState=remaining,label="timer-value"){v->Text("%02d:%02d".format(v/60,v%60),color=Ink,fontSize=47.sp,fontWeight=FontWeight.Bold)}
+    Text(if(remaining==0)"Session complete" else if(running)"You're in your zone" else "Ready when you are",color=Muted,fontSize=12.sp)
+   }
+  }
+  Panel{
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Choose duration",color=Ink,fontSize=15.sp,fontWeight=FontWeight.Bold);TextButton(onClick={custom=true},enabled=!running){Icon(Icons.Rounded.Tune,null);Text("Custom")}}
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(15,25,45,60,90).forEach{m->FilterChip(selected=duration==m&&mode=="Focus",onClick={if(!running){mode="Focus";duration=m;remaining=m*60;prefs.edit().putInt("remaining",remaining).apply()}},label={Text("$m",fontSize=11.sp)})}}
+   Text("Minutes · choose a length that suits the task",color=Muted,fontSize=11.sp)
+  }
+  Button(onClick={if(running)action(FloatingTimerService.ACTION_PAUSE)else if(prefs.getBoolean("paused",false))action(FloatingTimerService.ACTION_RESUME)else startTimer()},modifier=Modifier.fillMaxWidth().height(54.dp),shape=RoundedCornerShape(18.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent)){
+   Icon(if(running)Icons.Rounded.Pause else Icons.Rounded.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(if(running)"Pause session" else if(prefs.getBoolean("paused",false))"Resume session" else "Start focus",fontWeight=FontWeight.Bold)
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+   OutlinedButton(onClick={action(FloatingTimerService.ACTION_STOP);remaining=duration*60},modifier=Modifier.weight(1f)){Icon(Icons.Rounded.Refresh,null);Text("Reset")}
+   OutlinedButton(onClick={permissionInfo=true},modifier=Modifier.weight(1f)){Icon(Icons.Rounded.PictureInPictureAlt,null);Text(if(overlayAllowed)"Floating timer" else "Enable floating")}
+  }
+  Panel{
+   Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.PictureInPictureAlt,null,tint=Accent);Spacer(Modifier.width(8.dp));Column{Text("Floating timer",color=Ink,fontSize=16.sp,fontWeight=FontWeight.Bold);Text("Keep your countdown visible over other apps.",color=Muted,fontSize=12.sp)}}
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("BUBBLE" to "Bubble","PILL" to "Pill").forEach{(v,label)->FilterChip(selected=style==v,onClick={style=v;prefs.edit().putString("style",v).apply()},modifier=Modifier.weight(1f),label={Text(label)})}}
+   Text(if(overlayAllowed)"Overlay permission is enabled. Start a session to show the floating control." else "Overlay access is optional. The timer still works with its ongoing notification if you decline.",color=Muted,fontSize=11.sp)
+  }
+  Panel{FocusGuardPanel()}
+  Panel{StudyIntelligencePanel()}
+ }
+ if(custom)AlertDialog(onDismissRequest={custom=false},title={Text("Custom focus duration")},text={OutlinedTextField(customMinutes,{customMinutes=it.filter(Char::isDigit).take(3)},singleLine=true,label={Text("Minutes")})},confirmButton={TextButton(onClick={val m=customMinutes.toIntOrNull()?.coerceIn(1,180);if(m!=null){duration=m;mode="Focus";remaining=m*60;prefs.edit().putInt("remaining",remaining).apply()};custom=false}){Text("Apply")}},dismissButton={TextButton(onClick={custom=false}){Text("Cancel")}})
+ if(permissionInfo)AlertDialog(onDismissRequest={permissionInfo=false},title={Text("Floating timer permission")},text={Text("Android asks you to approve 'Display over other apps'. DAYFLOW uses this only for your visible timer bubble or pill. You can decline and keep using the in-app timer and notification.")},confirmButton={TextButton(onClick={permissionInfo=false;if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(context))context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+context.packageName))))}{Text("Open settings")}},dismissButton={TextButton(onClick={permissionInfo=false}){Text("Not now")}})
 }
 
 @Composable
@@ -409,6 +441,11 @@ private fun clock(minute:Int) = "%02d:%02d".format((minute/60)%24,minute%60)
 private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->Unit) {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         item { Header("Make it feel like yours","Appearance","Choose a calm workspace that suits you.") }
+        item { Panel {
+            Text("DYNAMIC PREMIUM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            ThemeOption("Dynamic · Light",DayflowThemeMode.DYNAMIC_LIGHT,theme,onSelect)
+            ThemeOption("Dynamic · Dark",DayflowThemeMode.DYNAMIC_DARK,theme,onSelect)
+        } }
         item { Panel {
             Text("PASTEL COLOUR",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
             ThemeOption("Pastel · Light",DayflowThemeMode.PASTEL_LIGHT,theme,onSelect)
