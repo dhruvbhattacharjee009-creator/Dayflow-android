@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -118,7 +121,8 @@ private fun DayflowApp(dao: DayflowDao) {
                 }
             }
         ) { padding ->
-            when(tab) {
+            AnimatedContent(targetState = tab, label = "dayflow-navigation") { destination ->
+            when(destination) {
                 NavTab.TODAY -> TodayScreen(tasks,{scope.launch{dao.addTask(TaskEntity(title=it))}},
                     {scope.launch{dao.setTaskDone(it.id,!it.isDone)}},{scope.launch{dao.deleteTask(it.id)}},Modifier.padding(padding))
                 NavTab.HABITS -> HabitsScreen(habits,{scope.launch{dao.addHabit(HabitEntity(title=it))}},
@@ -128,6 +132,7 @@ private fun DayflowApp(dao: DayflowDao) {
                     plans,::savePlans,goals,::saveGoals,times,::saveTimes,estimates,::saveEstimates,
                     reflection,{ reflection=it; prefs.edit().putString("reflection",it).apply() },Modifier.padding(padding))
                 NavTab.SETTINGS -> SettingsScreen(theme) { theme=it; prefs.edit().putString("theme_mode",it.name).apply() }
+            }
             }
         }
     }
@@ -143,7 +148,7 @@ private fun Header(kicker:String,title:String,subtitle:String) {
 }
 @Composable
 private fun Panel(content:@Composable ColumnScope.()->Unit) {
-    Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f))) {
+    Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize()) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
     }
 }
@@ -199,10 +204,13 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
     var left by remember { mutableIntStateOf(1500) }
     var running by remember { mutableStateOf(false) }
     LaunchedEffect(running,left) { if(running && left>0) { delay(1000); left--; if(left==0) running=false } }
-    Column(modifier.fillMaxSize().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(18.dp)) {
         Header("One thing at a time","Find your focus.","Give one task your full attention.")
         Spacer(Modifier.height(12.dp))
-        Surface(shape=CircleShape,color=SurfaceTone,modifier=Modifier.size(238.dp),border=BorderStroke(1.dp,OutlineTone)) {
+        DayflowProgressRing(
+            progress = (duration * 60 - left).toFloat() / (duration * 60),
+            modifier = Modifier.size(238.dp), strokeWidth = 11f
+        ) {
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 Text("FOCUS SESSION",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
                 Text("%02d:%02d".format(left/60,left%60),color=Ink,fontSize=46.sp,fontWeight=FontWeight.Bold)
@@ -216,6 +224,7 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
             Text(if(running)"Pause session" else "Start focus")
         }
         OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
+        Panel { AppBlockerPanel() }
     }
 }
 
