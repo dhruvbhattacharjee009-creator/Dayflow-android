@@ -225,6 +225,7 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
         }
         OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
         Panel { AppBlockerPanel() }
+        Panel { StudyIntelligencePanel() }
     }
 }
 
