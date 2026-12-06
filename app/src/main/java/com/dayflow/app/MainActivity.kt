@@ -125,18 +125,27 @@ fun DayflowApp(dao: DayflowDao) {
         Scaffold(
             containerColor = P.background,
             bottomBar = {
-                NavigationBar(containerColor = SurfaceTone.copy(alpha=.96f), tonalElevation=8.dp) {
-                    NavTab.entries.forEach { item ->
-                        val icon = when(item) {
-                            NavTab.TODAY -> Icons.Rounded.Home
-                            NavTab.HABITS -> Icons.Rounded.SelfImprovement
-                            NavTab.FOCUS -> Icons.Rounded.Timer
-                            NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
-                            NavTab.SETTINGS -> Icons.Rounded.Settings
+                Surface(
+                    color = SurfaceTone,
+                    shape = RoundedCornerShape(26.dp),
+                    tonalElevation = 3.dp,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, OutlineTone.copy(alpha = .72f)),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                        NavTab.entries.forEach { item ->
+                            val icon = when(item) {
+                                NavTab.TODAY -> Icons.Rounded.Home
+                                NavTab.HABITS -> Icons.Rounded.SelfImprovement
+                                NavTab.FOCUS -> Icons.Rounded.Timer
+                                NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
+                                NavTab.SETTINGS -> Icons.Rounded.Settings
+                            }
+                            NavigationBarItem(selected=tab==item,onClick={tab=item},
+                                icon={Icon(icon,null)},label={Text(item.label,fontSize=10.sp,fontWeight=if(tab==item) FontWeight.SemiBold else FontWeight.Normal)},
+                                colors=NavigationBarItemDefaults.colors(selectedIconColor=Accent,indicatorColor=Soft,selectedTextColor=Ink,unselectedIconColor=Muted,unselectedTextColor=Muted))
                         }
-                        NavigationBarItem(selected=tab==item,onClick={tab=item},
-                            icon={Icon(icon,null)},label={Text(item.label,fontSize=10.sp)},
-                            colors=NavigationBarItemDefaults.colors(selectedIconColor=Accent,indicatorColor=Soft,selectedTextColor=Ink))
                     }
                 }
             }
@@ -172,15 +181,15 @@ private fun Header(kicker:String,title:String,subtitle:String) {
     MotionVisibility(visible=true) {
         Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text(kicker.uppercase(),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
-            Text(title,color=Ink,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.6).sp)
-            Text(subtitle,color=Muted,fontSize=13.sp)
+            Text(title,color=Ink,fontSize=31.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-.9).sp,lineHeight=36.sp)
+            Text(subtitle,color=Muted,fontSize=14.sp,lineHeight=20.sp)
         }
     }
 }
 @Composable
 private fun Panel(content:@Composable ColumnScope.()->Unit) {
     MotionVisibility(visible=true) {
-        Surface(color=SurfaceTone,shape=RoundedCornerShape(26.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.55f)),shadowElevation=3.dp, modifier=Modifier.animateContentSize().dayflowPressScale()) {
+        Surface(color=SurfaceTone,shape=RoundedCornerShape(28.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.58f)),shadowElevation=2.dp, modifier=Modifier.animateContentSize().dayflowPressScale()) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
         }
     }
@@ -191,16 +200,31 @@ private fun TodayScreen(tasks:List<TaskEntity>,add:(String)->Unit,toggle:(TaskEn
     val done=tasks.count{it.isDone}
     LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
         item { Header("Your day, with intention","Make today count.","A little progress, consistently.") }
-        item { Panel {
-            Text("DAILY MOMENTUM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
-            Row(verticalAlignment=Alignment.Bottom) {
-                AnimatedContent(targetState=done,label="completed-task-count") { value ->
-                    Text("$value",fontSize=34.sp,fontWeight=FontWeight.Bold,color=Ink)
+        item {
+            Surface(
+                color = Color(0xFF242522),
+                shape = RoundedCornerShape(30.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("YOUR DAILY MOMENTUM",color=Color(0xFFF0A36B),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                        Text("A fresh start.\nA little progress.",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
+                        Text("$done of ${tasks.size} priorities completed",color=Color(0xFFD4D1C9),fontSize=12.sp)
+                    }
+                    DayflowProgressRing(
+                        progress = if(tasks.isEmpty()) 0f else done.toFloat()/tasks.size,
+                        modifier = Modifier.size(92.dp),
+                        strokeWidth = 7f
+                    ) {
+                        Text("${if(tasks.isEmpty()) 0 else done*100/tasks.size}%",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                    }
                 }
-                Text(" / ${tasks.size} tasks completed",color=Muted,modifier=Modifier.padding(bottom=6.dp))
             }
-            LinearProgressIndicator(progress={if(tasks.isEmpty())0f else done.toFloat()/tasks.size},modifier=Modifier.dayflowPressScale().fillMaxWidth().height(7.dp),color=Accent,trackColor=OutlineTone)
-        } }
+        }
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("Your priorities",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
             TextButton(onClick={dialog=true}) { Icon(Icons.Rounded.Add,null); Text("Add task") }

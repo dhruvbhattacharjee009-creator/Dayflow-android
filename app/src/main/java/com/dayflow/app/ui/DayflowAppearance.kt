@@ -23,10 +23,10 @@ data class DayflowPalette(
     val accent: Color, val accentSoft: Color, val outline: Color
 )
 
-private val DynamicLight = DayflowPalette(Color(0xFFF5F6FF),Color(0xFFFFFFFF),Color(0xFF17192A),Color(0xFF74778E),Color(0xFF6558E8),Color(0xFFEAE8FF),Color(0xFFE4E5F2))
-private val DynamicDark = DayflowPalette(Color(0xFF10111C),Color(0xFF1B1D2D),Color(0xFFF4F2FF),Color(0xFFB6B4CC),Color(0xFFB1A5FF),Color(0xFF302C55),Color(0xFF38394F))
-private val PastelLight = DayflowPalette(Color(0xFFFFF9F5), Color(0xFFFFFFFF), Color(0xFF292B35), Color(0xFF777985), Color(0xFFB982A7), Color(0xFFF5E5F0), Color(0xFFECE4E8))
-private val PastelDark = DayflowPalette(Color(0xFF191820), Color(0xFF24212D), Color(0xFFF5EFF5), Color(0xFFB8AFBC), Color(0xFFD6A4C5), Color(0xFF493449), Color(0xFF403847))
+private val DynamicLight = DayflowPalette(Color(0xFFF6F5F2),Color(0xFFFFFFFF),Color(0xFF20211F),Color(0xFF77756F),Color(0xFFE58B4A),Color(0xFFFCEBDD),Color(0xFFE9E4DC))
+private val DynamicDark = DayflowPalette(Color(0xFF141413),Color(0xFF222220),Color(0xFFF5F2ED),Color(0xFFAAA49A),Color(0xFFF2A365),Color(0xFF3B2D23),Color(0xFF393631))
+private val PastelLight = DayflowPalette(Color(0xFFF8F6F2), Color(0xFFFFFFFF), Color(0xFF292824), Color(0xFF77736C), Color(0xFFE58B4A), Color(0xFFFCEBDD), Color(0xFFECE5DC))
+private val PastelDark = DayflowPalette(Color(0xFF171715), Color(0xFF252420), Color(0xFFF5F1E9), Color(0xFFB9B1A5), Color(0xFFF0A36B), Color(0xFF443124), Color(0xFF403B33))
 private val DoodleLight = DayflowPalette(Color(0xFFFFFDF6), Color(0xFFFFFFFF), Color(0xFF292A27), Color(0xFF77776E), Color(0xFF6D9C91), Color(0xFFE4F0E9), Color(0xFFE9E6D9))
 private val DoodleDark = DayflowPalette(Color(0xFF171C1A), Color(0xFF222A27), Color(0xFFF0F3EC), Color(0xFFB2BEB7), Color(0xFF8FC3B2), Color(0xFF2F4940), Color(0xFF3C4943))
 
