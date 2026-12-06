@@ -1,656 +1,200 @@
-package com.dayflow.android.ui.progress
+package com.dayflow.app.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 
-// Dayflow Color Tokens
-val BgObsidian = Color(0xFF090D0B)
-val CardSurface = Color(0xFF131916)
-val CardSurfaceElevated = Color(0xFF1A221E)
-val CardBorder = Color(0xFF232E28)
-val MintPrimary = Color(0xFF7CE3A1)
-val MintMuted = Color(0xFF233D2E)
-val AmberStreak = Color(0xFFFF9F43)
-val StreakCardTint = Color(0xFF241A12)
-val StreakCardBorder = Color(0xFF4A311D)
-val CoralAlert = Color(0xFFFF6B6B)
-val CoralBg = Color(0xFF2D1919)
-val TextPrimary = Color(0xFFF2F6F4)
-val TextSecondary = Color(0xFF8E9B93)
+enum class DayflowThemeMode { SYSTEM, DAYLIGHT, DARK }
+typealias AppearanceMode = DayflowThemeMode
+
+@Immutable
+data class DayflowExtendedColors(
+    val bgObsidian: Color,
+    val cardSurface: Color,
+    val cardSurfaceElevated: Color,
+    val cardBorder: Color,
+    val mintPrimary: Color,
+    val mintMuted: Color,
+    val amberStreak: Color,
+    val streakCardTint: Color,
+    val streakCardBorder: Color,
+    val coralAlert: Color,
+    val coralBg: Color,
+    val textPrimary: Color,
+    val textSecondary: Color
+)
+
+val DarkDayflowColors = DayflowExtendedColors(
+    bgObsidian = Color(0xFF090D0B),
+    cardSurface = Color(0xFF131916),
+    cardSurfaceElevated = Color(0xFF1A221E),
+    cardBorder = Color(0xFF232E28),
+    mintPrimary = Color(0xFF7CE3A1),
+    mintMuted = Color(0xFF233D2E),
+    amberStreak = Color(0xFFFF9F43),
+    streakCardTint = Color(0xFF241A12),
+    streakCardBorder = Color(0xFF4A311D),
+    coralAlert = Color(0xFFFF6B6B),
+    coralBg = Color(0xFF2D1919),
+    textPrimary = Color(0xFFF2F6F4),
+    textSecondary = Color(0xFF8E9B93)
+)
+
+val DaylightDayflowColors = DayflowExtendedColors(
+    bgObsidian = Color(0xFFF5F8F6),
+    cardSurface = Color(0xFFFFFFFF),
+    cardSurfaceElevated = Color(0xFFEBF2EE),
+    cardBorder = Color(0xFFDCE6E0),
+    mintPrimary = Color(0xFF1E9E5A),
+    mintMuted = Color(0xFFDDF4E7),
+    amberStreak = Color(0xFFE67E22),
+    streakCardTint = Color(0xFFFFF6EC),
+    streakCardBorder = Color(0xFFF5D8B8),
+    coralAlert = Color(0xFFD93838),
+    coralBg = Color(0xFFFDECEC),
+    textPrimary = Color(0xFF101914),
+    textSecondary = Color(0xFF5A6B61)
+)
+
+private val DarkMaterialScheme = darkColorScheme(
+    primary = DarkDayflowColors.mintPrimary,
+    onPrimary = DarkDayflowColors.bgObsidian,
+    secondary = DarkDayflowColors.amberStreak,
+    background = DarkDayflowColors.bgObsidian,
+    onBackground = DarkDayflowColors.textPrimary,
+    surface = DarkDayflowColors.cardSurface,
+    onSurface = DarkDayflowColors.textPrimary,
+    surfaceVariant = DarkDayflowColors.cardSurfaceElevated,
+    onSurfaceVariant = DarkDayflowColors.textSecondary,
+    outline = DarkDayflowColors.cardBorder,
+    error = DarkDayflowColors.coralAlert
+)
+
+private val DaylightMaterialScheme = lightColorScheme(
+    primary = DaylightDayflowColors.mintPrimary,
+    onPrimary = Color.White,
+    secondary = DaylightDayflowColors.amberStreak,
+    background = DaylightDayflowColors.bgObsidian,
+    onBackground = DaylightDayflowColors.textPrimary,
+    surface = DaylightDayflowColors.cardSurface,
+    onSurface = DaylightDayflowColors.textPrimary,
+    surfaceVariant = DaylightDayflowColors.cardSurfaceElevated,
+    onSurfaceVariant = DaylightDayflowColors.textSecondary,
+    outline = DaylightDayflowColors.cardBorder,
+    error = DaylightDayflowColors.coralAlert
+)
+
+val DayflowTypography = Typography(
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp)
+)
+
+val LocalDayflowColors = staticCompositionLocalOf { DarkDayflowColors }
+
+@Immutable
+data class DayflowPalette(
+    val background: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val accentSoft: Color,
+    val outline: Color
+)
+
+private fun DayflowExtendedColors.asPalette() = DayflowPalette(
+    background = bgObsidian,
+    surface = cardSurface,
+    ink = textPrimary,
+    muted = textSecondary,
+    accent = mintPrimary,
+    accentSoft = mintMuted,
+    outline = cardBorder
+)
+
+val LocalDayflowPalette = staticCompositionLocalOf { DarkDayflowColors.asPalette() }
+
+object DayflowAppearance {
+    val colors: DayflowExtendedColors
+        @Composable get() = LocalDayflowColors.current
+}
 
 @Composable
-fun ProgressScreen(
-    focusedMinutes: Int = 145,
-    goalMinutes: Int = 90,
-    sessionsCount: Int = 4,
-    avgMinutes: Int = 36,
-    longestMinutes: Int = 50,
-    streakDays: Int = 13,
-    focusScore: Int = 83,
-    completedTasks: Int = 2,
-    totalTasks: Int = 6,
-    thisWeekMinutes: Int = 415,
-    lastWeekMinutes: Int = 665,
-    onSetGoalClick: () -> Unit = {},
-    onShareClick: () -> Unit = {}
+fun DayflowTheme(
+    appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
+    content: @Composable () -> Unit
 ) {
-    val scrollState = rememberScrollState()
+    val isDark = when (appearanceMode) {
+        AppearanceMode.SYSTEM -> isSystemInDarkTheme()
+        AppearanceMode.DAYLIGHT -> false
+        AppearanceMode.DARK -> true
+    }
+    val extendedColors = if (isDark) DarkDayflowColors else DaylightDayflowColors
+    val materialScheme = if (isDark) DarkMaterialScheme else DaylightMaterialScheme
+    val view = LocalView.current
 
-    Scaffold(
-        containerColor = BgObsidian,
-        topBar = {
-            ProgressTopBar(
-                monthYear = "July 2026",
-                onShareClick = onShareClick
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // 1. Date Selector Bar
-            DateSelectorPill(dateText = "Wed, Jul 15", isToday = true)
-
-            // 2. Hero Focus Goal Card
-            HeroFocusCard(
-                focusedMinutes = focusedMinutes,
-                goalMinutes = goalMinutes,
-                sessionsCount = sessionsCount,
-                avgMinutes = avgMinutes,
-                longestMinutes = longestMinutes,
-                onSetGoalClick = onSetGoalClick
-            )
-
-            // 3. Streak & Focus Score Bento Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                StreakBentoCard(
-                    days = streakDays,
-                    modifier = Modifier.weight(1f)
-                )
-                FocusScoreBentoCard(
-                    score = focusScore,
-                    grade = "A",
-                    modifier = Modifier.weight(1f)
-                )
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                window.statusBarColor = Color.Transparent.toArgb()
+                window.navigationBarColor = Color.Transparent.toArgb()
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDark
+                controller.isAppearanceLightNavigationBars = !isDark
             }
-
-            // 4. Tasks & Goal Surplus Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                CompactStatCard(
-                    icon = Icons.Rounded.Checklist,
-                    iconTint = MintPrimary,
-                    iconBg = MintMuted,
-                    label = "Tasks",
-                    value = "$completedTasks/$totalTasks",
-                    modifier = Modifier.weight(1f)
-                )
-                val extraMinutes = (focusedMinutes - goalMinutes).coerceAtLeast(0)
-                CompactStatCard(
-                    icon = Icons.Rounded.HourglassBottom,
-                    iconTint = MintPrimary,
-                    iconBg = MintMuted,
-                    label = if (extraMinutes > 0) "Goal Surplus" else "Remaining",
-                    value = if (extraMinutes > 0) "+${extraMinutes}m" else "${goalMinutes - focusedMinutes}m",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // 5. Weekly Comparison Card
-            WeeklyComparisonCard(
-                thisWeekMinutes = thisWeekMinutes,
-                lastWeekMinutes = lastWeekMinutes
-            )
-
-            Spacer(modifier = Modifier.height(88.dp)) // Clearance for floating bottom nav
         }
     }
-}
 
-@Composable
-private fun ProgressTopBar(
-    monthYear: String,
-    onShareClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    CompositionLocalProvider(
+        LocalDayflowColors provides extendedColors,
+        LocalDayflowPalette provides extendedColors.asPalette()
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.Eco,
-                    contentDescription = null,
-                    tint = MintPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Progress",
-                    color = TextPrimary,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Text(
-                text = monthYear,
-                color = TextSecondary,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(start = 30.dp, top = 2.dp)
-            )
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { /* Reset to today */ },
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(CardSurface, CircleShape)
-                    .border(1.dp, CardBorder, CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Today",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Button(
-                onClick = onShareClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TextPrimary,
-                    contentColor = BgObsidian
-                ),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                shape = CircleShape,
-                modifier = Modifier.height(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.IosShare,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        MaterialTheme(colorScheme = materialScheme, typography = DayflowTypography) {
+            Box(Modifier.fillMaxSize().background(extendedColors.bgObsidian)) {
+                content()
             }
         }
     }
 }
 
 @Composable
-private fun DateSelectorPill(dateText: String, isToday: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(
-            onClick = { },
-            modifier = Modifier
-                .size(42.dp)
-                .background(CardSurface, CircleShape)
-                .border(1.dp, CardBorder, CircleShape)
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous Day", tint = TextPrimary)
-        }
-
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .height(42.dp),
-            shape = CircleShape,
-            color = CardSurface,
-            border = BorderStroke(1.dp, CardBorder)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = dateText,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                )
-                if (isToday) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(MintMuted, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "TODAY",
-                            color = MintPrimary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
-                        )
-                    }
-                }
-            }
-        }
-
-        IconButton(
-            onClick = { },
-            modifier = Modifier
-                .size(42.dp)
-                .background(CardSurface, CircleShape)
-                .border(1.dp, CardBorder, CircleShape)
-        ) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next Day", tint = TextPrimary)
-        }
-    }
+fun DayflowAppearance(mode: DayflowThemeMode, content: @Composable () -> Unit) {
+    DayflowTheme(appearanceMode = mode, content = content)
 }
 
-@Composable
-private fun HeroFocusCard(
-    focusedMinutes: Int,
-    goalMinutes: Int,
-    sessionsCount: Int,
-    avgMinutes: Int,
-    longestMinutes: Int,
-    onSetGoalClick: () -> Unit
-) {
-    val rawProgress = if (goalMinutes > 0) focusedMinutes.toFloat() / goalMinutes else 0f
-    val animatedSweep by animateFloatAsState(
-        targetValue = (rawProgress.coerceIn(0f, 1f)) * 360f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "ringSweep"
-    )
-    val percentage = (rawProgress * 100).toInt()
-
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = CardSurface,
-        border = BorderStroke(1.dp, CardBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Animated Progress Ring
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(116.dp)
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokeWidth = 11.dp.toPx()
-                        val diameter = size.minDimension - strokeWidth
-                        val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
-
-                        drawArc(
-                            color = MintMuted,
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = Size(diameter, diameter),
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = MintPrimary,
-                            startAngle = -90f,
-                            sweepAngle = animatedSweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = Size(diameter, diameter),
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "$percentage%",
-                            color = TextPrimary,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "of goal",
-                            color = TextSecondary,
-                            fontSize = 11.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                // Right Column Metrics
-                Column {
-                    Text(
-                        text = "Today",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = formatMinutes(focusedMinutes),
-                            color = TextPrimary,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = " / ${goalMinutes}m",
-                            color = TextSecondary,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(bottom = 5.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = MintMuted,
-                        modifier = Modifier.clickable { onSetGoalClick() }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.TrackChanges,
-                                contentDescription = null,
-                                tint = MintPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Set Goal",
-                                color = MintPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(
-                color = CardBorder,
-                modifier = Modifier.padding(vertical = 16.dp)
-            )
-
-            // Bottom 3 Sub-Metrics
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                SubMetricItem(Icons.Rounded.Bolt, MintPrimary, "$sessionsCount", "Sessions")
-                VerticalDivider(modifier = Modifier.height(34.dp), color = CardBorder)
-                SubMetricItem(Icons.Rounded.Schedule, Color(0xFF4DA6FF), "${avgMinutes}m", "Average")
-                VerticalDivider(modifier = Modifier.height(34.dp), color = CardBorder)
-                SubMetricItem(Icons.Rounded.LocalFireDepartment, AmberStreak, "${longestMinutes}m", "Longest")
-            }
-        }
-    }
-}
-
-@Composable
-private fun SubMetricItem(
-    icon: ImageVector,
-    tint: Color,
-    value: String,
-    label: String
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(value, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(label, color = TextSecondary, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun StreakBentoCard(days: Int, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = StreakCardTint,
-        border = BorderStroke(1.dp, StreakCardBorder),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = AmberStreak,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Streak", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("$days", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("days", color = TextSecondary, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (days >= 14) "2 weeks strong!" else "Nearly 2 weeks!",
-                color = AmberStreak,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
-    }
-}
-
-@Composable
-private fun FocusScoreBentoCard(score: Int, grade: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = CardSurface,
-        border = BorderStroke(1.dp, CardBorder),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Star,
-                    contentDescription = null,
-                    tint = Color(0xFFFFD166),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Focus Score", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$score", color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(MintMuted, CircleShape)
-                ) {
-                    Text(grade, color = MintPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Based on last 7 days", color = TextSecondary, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun CompactStatCard(
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = CardSurface,
-        border = BorderStroke(1.dp, CardBorder),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconBg)
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(label, color = TextSecondary, fontSize = 12.sp)
-                Text(value, color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeeklyComparisonCard(thisWeekMinutes: Int, lastWeekMinutes: Int) {
-    val diffPercent = if (lastWeekMinutes > 0) {
-        (((thisWeekMinutes - lastWeekMinutes).toFloat() / lastWeekMinutes) * 100).toInt()
-    } else 0
-    val isPositive = diffPercent >= 0
-    val maxMinutes = maxOf(thisWeekMinutes, lastWeekMinutes, 1)
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = CardSurface,
-        border = BorderStroke(1.dp, CardBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "VS LAST WEEK",
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                )
-                Box(
-                    modifier = Modifier
-                        .background(if (isPositive) MintMuted else CoralBg, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "${if (isPositive) "↗" else "↘"} ${kotlin.math.abs(diffPercent)}%",
-                        color = if (isPositive) MintPrimary else CoralAlert,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("This Week", color = TextSecondary, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(formatMinutes(thisWeekMinutes), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { thisWeekMinutes.toFloat() / maxMinutes },
-                        color = MintPrimary,
-                        trackColor = CardSurfaceElevated,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Last Week", color = TextSecondary, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(formatMinutes(lastWeekMinutes), color = TextSecondary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { lastWeekMinutes.toFloat() / maxMinutes },
-                        color = TextSecondary.copy(alpha = 0.5f),
-                        trackColor = CardSurfaceElevated,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun formatMinutes(totalMinutes: Int): String {
-    val h = totalMinutes / 60
-    val m = totalMinutes % 60
-    return if (h > 0) "${h}h ${m}m" else "${m}m"
-}
+// Compatibility tokens for the separately retained ProgressScreen.
+val BgObsidian get() = DarkDayflowColors.bgObsidian
+val CardSurface get() = DarkDayflowColors.cardSurface
+val CardSurfaceElevated get() = DarkDayflowColors.cardSurfaceElevated
+val CardBorder get() = DarkDayflowColors.cardBorder
+val MintPrimary get() = DarkDayflowColors.mintPrimary
+val MintMuted get() = DarkDayflowColors.mintMuted
+val AmberStreak get() = DarkDayflowColors.amberStreak
+val StreakCardTint get() = DarkDayflowColors.streakCardTint
+val StreakCardBorder get() = DarkDayflowColors.streakCardBorder
+val CoralAlert get() = DarkDayflowColors.coralAlert
+val CoralBg get() = DarkDayflowColors.coralBg
+val TextPrimary get() = DarkDayflowColors.textPrimary
+val TextSecondary get() = DarkDayflowColors.textSecondary
