@@ -92,8 +92,8 @@ fun DayflowApp(dao: DayflowDao) {
     val prefs = remember { context.getSharedPreferences("dayflow_preferences", 0) }
     var tab by remember { mutableStateOf(NavTab.TODAY) }
     var theme by remember {
-        mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","DYNAMIC_LIGHT")!!) }
-            .getOrDefault(DayflowThemeMode.PASTEL_LIGHT))
+        mutableStateOf(runCatching { DayflowThemeMode.valueOf(prefs.getString("theme_mode","SYSTEM")!!) }
+            .getOrDefault(DayflowThemeMode.SYSTEM))
     }
     val tasks by dao.observeTasks().collectAsStateWithLifecycle(initialValue = emptyList())
     val habits by dao.observeHabits().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -121,7 +121,7 @@ fun DayflowApp(dao: DayflowDao) {
     fun saveGoals(v: List<GoalItem>) { goals=v; prefs.edit().putStringSet("goals",v.map { enc(it.title)+"~"+enc(it.outcome) }.toSet()).apply() }
     fun saveTimes(v: List<TimeItem>) { times=v; prefs.edit().putStringSet("time_records",v.map { it.area.name+"~"+it.minutes }.toSet()).apply() }
     fun saveEstimates(v: List<EstimateItem>) { estimates=v; prefs.edit().putStringSet("estimates",v.map { it.planned.toString()+"~"+it.actual }.toSet()).apply() }
-    DayflowAppearance(theme) {
+    DayflowTheme(appearanceMode = theme) {
         Scaffold(
             containerColor = P.background,
             bottomBar = {
@@ -537,21 +537,11 @@ private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->U
         item { Header("Make it feel like yours","Appearance","Choose a calm workspace that suits you.") }
         item { DayflowUpdateCard() }
         item { Panel {
-            Text("DYNAMIC PREMIUM",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-            ThemeOption("Dynamic · Light",DayflowThemeMode.DYNAMIC_LIGHT,theme,onSelect)
-            ThemeOption("Dynamic · Dark",DayflowThemeMode.DYNAMIC_DARK,theme,onSelect)
+            Text("APPEARANCE",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            ThemeOption("Follow device setting",DayflowThemeMode.SYSTEM,theme,onSelect)
+            ThemeOption("Daylight",DayflowThemeMode.DAYLIGHT,theme,onSelect)
+            ThemeOption("Dark · Obsidian",DayflowThemeMode.DARK,theme,onSelect)
         } }
-        item { Panel {
-            Text("PASTEL COLOUR",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-            ThemeOption("Pastel · Light",DayflowThemeMode.PASTEL_LIGHT,theme,onSelect)
-            ThemeOption("Pastel · Dark",DayflowThemeMode.PASTEL_DARK,theme,onSelect)
-        } }
-        item { Panel {
-            Text("DOODLE",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold)
-            ThemeOption("Doodle · Light",DayflowThemeMode.DOODLE_LIGHT,theme,onSelect)
-            ThemeOption("Doodle · Dark",DayflowThemeMode.DOODLE_DARK,theme,onSelect)
-        } }
-        item { Panel { ThemeOption("Follow device setting",DayflowThemeMode.SYSTEM,theme,onSelect) } }
         item { Text("Your appearance preference is saved on this device.",color=Muted,fontSize=12.sp) }
         item { Panel {
             Text("A NOTE FROM THE DEVELOPER",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
