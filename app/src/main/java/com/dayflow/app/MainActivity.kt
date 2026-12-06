@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -125,16 +127,23 @@ fun DayflowApp(dao: DayflowDao) {
         Scaffold(
             containerColor = P.background,
             bottomBar = {
+                val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
                 Surface(
-                    color = SurfaceTone,
-                    shape = RoundedCornerShape(26.dp),
-                    tonalElevation = 3.dp,
-                    shadowElevation = 8.dp,
-                    border = BorderStroke(1.dp, OutlineTone.copy(alpha = .72f)),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    color = SurfaceTone.copy(alpha = .97f),
+                    shape = CircleShape,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 12.dp,
+                    border = BorderStroke(1.dp, OutlineTone.copy(alpha = .78f)),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         NavTab.entries.forEach { item ->
+                            val selected = tab == item
                             val icon = when(item) {
                                 NavTab.TODAY -> Icons.Rounded.Home
                                 NavTab.HABITS -> Icons.Rounded.SelfImprovement
@@ -143,9 +152,41 @@ fun DayflowApp(dao: DayflowDao) {
                                 NavTab.INTELLIGENCE -> Icons.Rounded.AutoAwesome
                                 NavTab.SETTINGS -> Icons.Rounded.Settings
                             }
-                            NavigationBarItem(selected=tab==item,onClick={tab=item},
-                                icon={Icon(icon,null)},label={Text(item.label,fontSize=10.sp,fontWeight=if(tab==item) FontWeight.SemiBold else FontWeight.Normal)},
-                                colors=NavigationBarItemDefaults.colors(selectedIconColor=Accent,indicatorColor=Soft,selectedTextColor=Ink,unselectedIconColor=Muted,unselectedTextColor=Muted))
+                            val pill by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Soft else Color.Transparent,
+                                animationSpec = tween(220),
+                                label = "dayflow-nav-pill"
+                            )
+                            val tint by androidx.compose.animation.animateColorAsState(
+                                targetValue = if (selected) Accent else Muted,
+                                animationSpec = tween(220),
+                                label = "dayflow-nav-tint"
+                            )
+                            val iconScale by androidx.compose.animation.core.animateFloatAsState(
+                                targetValue = if (selected) 1.08f else 1f,
+                                animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                                label = "dayflow-nav-scale"
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f).clip(CircleShape).background(pill)
+                                    .clickable(
+                                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        if (!selected) {
+                                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                            tab = item
+                                        }
+                                    }.padding(vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(icon, contentDescription = item.label, tint = tint,
+                                    modifier = Modifier.size(21.dp).scale(iconScale))
+                                Spacer(Modifier.height(3.dp))
+                                Text(item.label, color = tint, fontSize = 9.sp, maxLines = 1,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            }
                         }
                     }
                 }
