@@ -122,7 +122,7 @@ private fun DayflowApp(dao: DayflowDao) {
                 }
             }
         ) { padding ->
-            AnimatedContent(targetState = tab, label = "dayflow-navigation") { destination ->
+            AnimatedContent(targetState = tab, label = "dayflow-navigation",\n                transitionSpec = { (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 16 }) togetherWith\n                    (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 28 }) }) { destination ->
             when(destination) {
                 NavTab.TODAY -> TodayScreen(tasks,{scope.launch{dao.addTask(TaskEntity(title=it))}},
                     {scope.launch{dao.setTaskDone(it.id,!it.isDone)}},{scope.launch{dao.deleteTask(it.id)}},Modifier.padding(padding))
@@ -149,7 +149,7 @@ private fun Header(kicker:String,title:String,subtitle:String) {
 }
 @Composable
 private fun Panel(content:@Composable ColumnScope.()->Unit) {
-    Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize()) {
+    Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize().dayflowPressScale()) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
     }
 }
@@ -167,7 +167,7 @@ private fun TodayScreen(tasks:List<TaskEntity>,add:(String)->Unit,toggle:(TaskEn
                 }
                 Text(" / ${tasks.size} tasks completed",color=Muted,modifier=Modifier.padding(bottom=6.dp))
             }
-            LinearProgressIndicator(progress={if(tasks.isEmpty())0f else done.toFloat()/tasks.size},modifier=Modifier.fillMaxWidth().height(7.dp),color=Accent,trackColor=OutlineTone)
+            LinearProgressIndicator(progress={if(tasks.isEmpty())0f else done.toFloat()/tasks.size},modifier=Modifier.dayflowPressScale().fillMaxWidth().height(7.dp),color=Accent,trackColor=OutlineTone)
         } }
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("Your priorities",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
@@ -192,7 +192,7 @@ private fun HabitsScreen(habits:List<HabitEntity>,add:(String)->Unit,toggle:(Hab
         item { Header("Small actions, repeated","Build your rhythm.","Track the habits that support your goals.") }
         item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) { TextButton(onClick={dialog=true}) { Icon(Icons.Rounded.Add,null); Text("Add habit") } } }
         if(habits.isEmpty()) item { Panel { Text("Start with one habit",color=Ink,fontWeight=FontWeight.SemiBold); Text("Choose something small enough to repeat.",color=Muted) } }
-        items(habits,key={it.id}) { h -> MotionVisibility(visible=true) { Panel { Row(verticalAlignment=Alignment.CenterVertically) {
+        itemsIndexed(habits,key={_,h->h.id}) { index, h -> MotionVisibility(visible=true, delayMillis=(index*45).coerceAtMost(270)) { Panel { Row(verticalAlignment=Alignment.CenterVertically) {
             Checkbox(h.completedToday,{toggle(h)},colors=CheckboxDefaults.colors(checkedColor=Accent))
             Text(h.title,Modifier.weight(1f),color=Ink)
             IconButton(onClick={delete(h)}) { Icon(Icons.Rounded.DeleteOutline,null,tint=Muted) }
@@ -399,7 +399,7 @@ private fun SettingsScreen(theme:DayflowThemeMode,onSelect:(DayflowThemeMode)->U
 }
 @Composable
 private fun ThemeOption(label:String,mode:DayflowThemeMode,current:DayflowThemeMode,onSelect:(DayflowThemeMode)->Unit) {
-    Surface(color=if(mode==current)Soft else SurfaceTone,shape=RoundedCornerShape(13.dp),border=BorderStroke(1.dp,if(mode==current)Accent else OutlineTone),modifier=Modifier.fillMaxWidth().clickable{onSelect(mode)}) {
+    Surface(color=if(mode==current)Soft else SurfaceTone,shape=RoundedCornerShape(13.dp),border=BorderStroke(1.dp,if(mode==current)Accent else OutlineTone),modifier=Modifier.fillMaxWidth().dayflowPressScale().clickable{onSelect(mode)}) {
         Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
             Text(label,Modifier.weight(1f),color=Ink,fontSize=13.sp)
             if(mode==current) Icon(Icons.Rounded.CheckCircle,null,tint=Accent)
