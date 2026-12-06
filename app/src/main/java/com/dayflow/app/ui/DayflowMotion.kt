@@ -93,5 +93,17 @@ fun Modifier.dayflowPressScale(): Modifier {
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
         label = "dayflow-press-scale"
     )
-    return this.graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {\n        awaitEachGesture {\n            awaitFirstDown(requireUnconsumed = false)\n            pressedState.value = true\n            try { waitForUpOrCancellation() } finally { pressedState.value = false }\n        }\n    }
+    return this
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                pressedState.value = true
+                try {
+                    waitForUpOrCancellation()
+                } finally {
+                    pressedState.value = false
+                }
+            }
+        }
 }
