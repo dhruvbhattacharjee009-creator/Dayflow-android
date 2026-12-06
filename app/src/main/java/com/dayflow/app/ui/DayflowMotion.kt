@@ -9,8 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -83,12 +86,12 @@ fun DayflowProgressRing(
 /** Subtle tactile response for interactive surfaces and controls. */
 @Composable
 fun Modifier.dayflowPressScale(): Modifier {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val pressedState = remember { mutableStateOf(false) }
+    val pressed = pressedState.value
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.975f else 1f,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
         label = "dayflow-press-scale"
     )
-    return this.graphicsLayer { scaleX = scale; scaleY = scale }
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {\n        awaitEachGesture {\n            awaitFirstDown(requireUnconsumed = false)\n            pressedState.value = true\n            try { waitForUpOrCancellation() } finally { pressedState.value = false }\n        }\n    }
 }
