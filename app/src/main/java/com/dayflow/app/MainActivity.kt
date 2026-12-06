@@ -21,6 +21,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -133,8 +136,10 @@ private fun DayflowApp(dao: DayflowDao) {
                 targetState = tab,
                 label = "dayflow-navigation",
                 transitionSpec = {
-                    (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 16 }) togetherWith
-                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 28 })
+                    (fadeIn(tween(280)) + slideInHorizontally(spring(dampingRatio=0.88f,stiffness=260f)) { it / 7 } +
+                        slideInVertically(spring(dampingRatio=0.9f,stiffness=280f)) { it / 32 }) togetherWith
+                        (fadeOut(tween(160)) + slideOutHorizontally(tween(180)) { -it / 12 } +
+                        slideOutVertically(tween(180)) { -it / 40 })
                 }
             ) { destination ->
             when(destination) {
@@ -155,16 +160,20 @@ private fun DayflowApp(dao: DayflowDao) {
 
 @Composable
 private fun Header(kicker:String,title:String,subtitle:String) {
-    Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Text(kicker.uppercase(),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
-        Text(title,color=Ink,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.6).sp)
-        Text(subtitle,color=Muted,fontSize=13.sp)
+    MotionVisibility(visible=true) {
+        Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text(kicker.uppercase(),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp)
+            Text(title,color=Ink,fontSize=28.sp,fontWeight=FontWeight.Bold,letterSpacing=(-.6).sp)
+            Text(subtitle,color=Muted,fontSize=13.sp)
+        }
     }
 }
 @Composable
 private fun Panel(content:@Composable ColumnScope.()->Unit) {
-    Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize().dayflowPressScale()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+    MotionVisibility(visible=true) {
+        Surface(color=SurfaceTone,shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,OutlineTone.copy(alpha=.45f)), modifier=Modifier.animateContentSize().dayflowPressScale()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
+        }
     }
 }
 @Composable
@@ -230,7 +239,10 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
         ) {
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 Text("FOCUS SESSION",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text("%02d:%02d".format(left/60,left%60),color=Ink,fontSize=46.sp,fontWeight=FontWeight.Bold)
+                AnimatedContent(targetState=left,label="focus-timer-digits",transitionSpec={
+                    (fadeIn(tween(150))+slideInVertically(tween(190)){it/3}) togetherWith
+                        (fadeOut(tween(100))+slideOutVertically(tween(150)){-it/3})
+                }) { seconds -> Text("%02d:%02d".format(seconds/60,seconds%60),color=Ink,fontSize=46.sp,fontWeight=FontWeight.Bold) }
                 Text(if(left==0)"Session complete" else if(running)"Stay with it" else "Ready when you are",color=Muted,fontSize=12.sp)
             }
         }
@@ -238,7 +250,7 @@ private fun FocusScreen(modifier:Modifier=Modifier) {
             FilterChip(selected=duration==m,onClick={if(!running){duration=m;left=m*60}},label={Text("$m min")})
         } }
         Button(onClick={if(running)running=false else {if(left==0)left=duration*60;running=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)) {
-            Text(if(running)"Pause session" else "Start focus")
+            AnimatedContent(targetState=running,label="focus-primary-action") { isRunning -> Text(if(isRunning)"Pause session" else "Start focus") }
         }
         OutlinedButton(onClick={running=false;left=duration*60},modifier=Modifier.fillMaxWidth()) { Text("Reset") }
         Panel { FocusGuardPanel() }
